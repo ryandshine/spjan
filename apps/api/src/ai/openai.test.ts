@@ -87,6 +87,56 @@ describe("klien OpenAI-compatible (Qwen)", () => {
     });
   });
 
+  describe("penolakan 401 dan 403 menyebut alasan dari layanan", () => {
+    const KUNCI = "kunci-rahasia-uji-123";
+    const tolak = async (status: number, body: string, model = "qwen-plus") => {
+      const baseUrl = await mulai((_req, res) => {
+        res.statusCode = status;
+        res.setHeader("content-type", "application/json");
+        res.end(body);
+      });
+      const galat = await buatKlienOpenAi(KUNCI).chat({ baseUrl: `${baseUrl}/v1`, model, prompt: "p" }).catch((e: unknown) => e);
+      expect(galat).toBeInstanceOf(AiGalat);
+      return galat as AiGalat;
+    };
+
+    it("401: key salah, memuat kode dari layanan dan saran memeriksa QWEN_API_KEY", async () => {
+      const galat = await tolak(401, JSON.stringify({ error: { code: "invalid_api_key", message: "Invalid API-key provided." } }));
+      expect(galat.kode).toBe("KUNCI_DITOLAK");
+      expect(galat.message).toContain("401");
+      expect(galat.message).toContain("invalid_api_key");
+      expect(galat.message).toContain("QWEN_API_KEY");
+    });
+
+    it("403: key dikenali tetapi akses ditolak, memuat kode, pesan, nama model, dan tidak menyuruh mengganti key", async () => {
+      const galat = await tolak(403, JSON.stringify({ error: { code: "AccessDenied", message: "Access denied: model not authorized." } }));
+      expect(galat.kode).toBe("KUNCI_DITOLAK");
+      expect(galat.message).toContain("403");
+      expect(galat.message).toContain("AccessDenied");
+      expect(galat.message).toContain("Access denied: model not authorized.");
+      expect(galat.message).toContain("qwen-plus");
+      expect(galat.message).toContain("Model Studio");
+      expect(galat.message).not.toContain("QWEN_API_KEY");
+    });
+
+    it("403 dengan badan yang bukan JSON tetap menghasilkan pesan yang berguna", async () => {
+      const galat = await tolak(403, "<html>forbidden</html>");
+      expect(galat.kode).toBe("KUNCI_DITOLAK");
+      expect(galat.message).toContain("403");
+      expect(galat.message).toContain("Model Studio");
+      expect(galat.message).not.toContain("<html>");
+    });
+
+    it("tidak pernah membocorkan key yang dikirim, walau layanan menggemakannya", async () => {
+      const galat = await tolak(
+        401,
+        JSON.stringify({ error: { code: "invalid_api_key", message: `Incorrect API key provided: ${KUNCI}. Also sk-abc123***xyz.` } }),
+      );
+      expect(galat.message).not.toContain(KUNCI);
+      expect(galat.message).not.toContain("sk-abc123");
+    });
+  });
+
   it("memilih format dari alamat dan menebak jenis gambar", () => {
     expect(formatOpenAi("https://dashscope-intl.aliyuncs.com/compatible-mode/v1")).toBe(true);
     expect(formatOpenAi("https://openrouter.ai/api/v1/")).toBe(true);

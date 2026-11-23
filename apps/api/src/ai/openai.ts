@@ -2,6 +2,25 @@ import { AiGalat, catatPemakaian, type KlienAi, type PermintaanAi } from "./klie
 
 const ringkas = (teks: string) => teks.replace(/\s+/g, " ").slice(0, 200);
 
+/**
+ * Alasan penolakan dari badan JSON `{ error: { code, message } }` (DashScope/OpenAI); kosong bila badan bukan JSON.
+ * Key yang dikirim dan pola `sk-…` disamarkan agar tidak pernah muncul di pesan yang dibaca pengguna.
+ */
+function alasanPenolakan(teks: string, apiKey: string): { kode: string | null; pesan: string | null } {
+  const aman = (s: string) => {
+    const tanpaKey = s.split(apiKey).join("***").replace(/sk-[\w*.-]+/gi, "***");
+    return ringkas(tanpaKey).slice(0, 160);
+  };
+  try {
+    const galat = (JSON.parse(teks) as { error?: { code?: unknown; message?: unknown } }).error;
+    const kode = typeof galat?.code === "string" && galat.code ? aman(galat.code) : null;
+    const pesan = typeof galat?.message === "string" && galat.message ? aman(galat.message) : null;
+    return { kode, pesan };
+  } catch {
+    return { kode: null, pesan: null };
+  }
+}
+
 /** Tebak jenis gambar dari awalan base64; bawaan PNG (hasil pdftoppm). */
 export function mimeGambar(b64: string): string {
   if (b64.startsWith("/9j/")) return "image/jpeg";
@@ -57,8 +76,17 @@ export function buatKlienOpenAi(apiKey: string | undefined): KlienAi {
         }
         throw new AiGalat("MODEL_TIDAK_TERSEDIA", `Layanan model tidak terjangkau di ${p.baseUrl}.`);
       }
-      if (status === 401 || status === 403) {
-        throw new AiGalat("KUNCI_DITOLAK", `API key ditolak (${status}). Periksa QWEN_API_KEY di environment server.`);
+      if (status === 401) {
+        const { kode, pesan } = alasanPenolakan(teks, apiKey);
+        throw new AiGalat("KUNCI_DITOLAK", `API key ditolak (401${kode ? `, ${kode}` : ""}${pesan ? `: ${pesan}` : ""}). Periksa QWEN_API_KEY di environment server.`);
+      }
+      if (status === 403) {
+        // 403 berbeda dari 401: key dikenali, tetapi akun/workspace tidak boleh memakai model atau kuotanya habis.
+        const { kode, pesan } = alasanPenolakan(teks, apiKey);
+        throw new AiGalat(
+          "KUNCI_DITOLAK",
+          `Akses ditolak (403${kode ? `, ${kode}` : ""}${pesan ? `: ${pesan}` : ""}): key dikenali, tetapi akun tidak boleh memakai model ${p.model}. Periksa izin model, kuota, dan wilayah di Model Studio.`,
+        );
       }
       if (status === 429) {
         throw new AiGalat("BATAS_PERMINTAAN", `Kuota atau batas permintaan model tercapai: ${ringkas(teks)}`);

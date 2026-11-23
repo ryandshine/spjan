@@ -3,6 +3,12 @@
 Catatan hidup untuk melanjutkan pekerjaan tanpa mengulang berpikir. Diperbarui di akhir setiap pekerjaan bermakna.
 Terakhir diperbarui: 2026-11-23 (halaman RAB perjalanan dinas).
 
+## Pesan galat 401/403 klien Qwen (2026-11-23, belum di-commit)
+
+- Masalah: unggah ST di "Buat dari ST" gagal dengan "qwen-plus: API key ditolak (403). Periksa QWEN_API_KEY". Key sudah terisi (kalau kosong pesannya "belum diatur"); DashScope menjawab 401 `invalid_api_key` untuk key palsu, jadi 403 berarti key dikenali tetapi akses ke model ditolak (izin model, kuota gratis, wilayah). Penyebab pastinya hanya terlihat di badan respons, yang dulu dibuang.
+- `ai/openai.ts`: 401 dan 403 kini dibedakan dan memuat `error.code` dan `error.message` dari layanan (maks. 160 karakter; key yang dikirim dan pola `sk-...` disamarkan). 403 tidak lagi menyuruh mengganti key. Kode galat tetap `KUNCI_DITOLAK` (tidak diulang worker). Empat tes baru di `ai/openai.test.ts`.
+- Belum selesai: penyebab 403 di akun Model Studio produksi belum diketahui (menunggu badan respons dari curl dengan key asli). Perubahan kode baru terasa setelah deploy.
+
 ## RAB perjalanan dinas, halaman `/rab` (2026-11-23, belum di-commit)
 
 - Fitur: menu "RAB Perjalanan Dinas". Form (satu atau lebih pelaksana dari pegawai aktif, provinsi/kota tujuan, tanggal berangkat/pulang, tarif tiket PP dan hotel opsional) dengan pratinjau PDF A4 landscape langsung dan tombol Unduh PDF. Tidak disimpan di server: tanpa tabel, migrasi, atau rute API baru. Spesifikasi `docs/superpowers/specs/2026-11-23-rab-design.md`, rencana `docs/superpowers/plans/2026-11-23-rab-perjalanan-dinas.md`, arah visual `DESIGN.md` (observed).
