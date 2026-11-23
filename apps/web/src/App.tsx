@@ -22,6 +22,7 @@ const SuratTugasListPage = lazy(() => import('@/pages/st-list'))
 const NaskahStListPage = lazy(() => import('@/pages/st-naskah-list'))
 const NaskahStEditorPage = lazy(() => import('@/pages/st-naskah-editor'))
 const DokumenPage = lazy(() => import('@/pages/dokumen'))
+const RabPage = lazy(() => import('@/pages/rab'))
 
 function WajibAdmin({ children }: { children: ReactNode }) {
   const me = useMe()
@@ -44,6 +45,7 @@ export default function App() {
           <Route path="st/buat-dari-st" element={<BuatDariStPage />} />
           <Route path="st/:id" element={<StEditorPage />} />
           <Route path="st/:id/dokumen" element={<DokumenPage />} />
+          <Route path="rab" element={<RabPage />} />
           <Route path="pegawai" element={<PegawaiPage />} />
           <Route path="pengaturan" element={<WajibAdmin><PengaturanPage /></WajibAdmin>} />
           <Route path="sbm" element={<SbmPage />} />

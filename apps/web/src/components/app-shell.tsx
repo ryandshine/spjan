@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils'
 const NAV = [
   { to: '/st-naskah', label: 'Naskah Surat Tugas', end: false },
   { to: '/', label: 'SPJ Perjalanan Dinas', end: true },
+  { to: '/rab', label: 'RAB Perjalanan Dinas', end: false },
   { to: '/pegawai', label: 'Pegawai', end: false },
   { to: '/sbm', label: 'Tabel SBM', end: false },
 ]
