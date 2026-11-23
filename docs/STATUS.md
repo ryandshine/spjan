@@ -1,7 +1,15 @@
 # Status SPJAN
 
 Catatan hidup untuk melanjutkan pekerjaan tanpa mengulang berpikir. Diperbarui di akhir setiap pekerjaan bermakna.
-Terakhir diperbarui: 2026-11-11 (validasi editor naskah ST).
+Terakhir diperbarui: 2026-11-23 (halaman RAB perjalanan dinas).
+
+## RAB perjalanan dinas, halaman `/rab` (2026-11-23, belum di-commit)
+
+- Fitur: menu "RAB Perjalanan Dinas". Form (satu atau lebih pelaksana dari pegawai aktif, provinsi/kota tujuan, tanggal berangkat/pulang, tarif tiket PP dan hotel opsional) dengan pratinjau PDF A4 landscape langsung dan tombol Unduh PDF. Tidak disimpan di server: tanpa tabel, migrasi, atau rute API baru. Spesifikasi `docs/superpowers/specs/2026-11-23-rab-design.md`, rencana `docs/superpowers/plans/2026-11-23-rab-perjalanan-dinas.md`, arah visual `DESIGN.md` (observed).
+- Kode: `packages/shared/src/rab.ts` (`susunRab`, `galatRabForm`, `acuanTarifRab`; tes emas Riandi ke Kepri 25-27 November 2026 = Rp6.603.000), `apps/web/src/pdf/rab.tsx` (satu halaman per pelaksana + halaman rekapitulasi bila lebih dari satu), `pages/rab.tsx`, `components/rab/form-rab.tsx`, `lib/use-tunda.ts`. `scripts/render-rab.tsx` membuat PDF contoh (`--rombongan` untuk tiga pelaksana).
+- Keputusan: tiket PP dibagi dua (pergi dibulatkan ke atas), taksi PP, malam = hari - 1, kelas tiket dan kolom hotel menurut `statusKonfigurasi`; kota kedudukan dari Pengaturan (bukan Jakarta tetap); tarif tiket/hotel manual berlaku untuk semua pelaksana; render pratinjau ditunda 400 ms dan Unduh nonaktif sampai PDF isian terbaru selesai; total estimasi tampil di bar aksi hanya di bawah `lg`.
+- Risiko dan belum diputuskan: uang representasi (Eselon I/II) tidak masuk RAB (`dinasJabatan` tidak diisi); kelas tiket per status belum diverifikasi terhadap PMK; tiket memakai pagu, harga riil mengikuti bukti pembelian; placeholder tarif memakai pelaksana pertama saja saat status campuran; "Unduh PDF" nonaktif tanpa alasan di dekat tombolnya (alasan ada di panel pratinjau); galat render pratinjau tanpa "Coba lagi" (komponen `PdfPreview` bersama).
+- Verifikasi: build, lint, tes (api 224, web 72, shared 254) lolos; PDF contoh dirender (1 halaman tunggal, 4 halaman rombongan) dan dilihat. Belum diperiksa di peramban (tanpa otomasi Chrome): tata letak 390 px dan fokus cincin di kolom form.
 
 ## Optimalisasi performa dan ketahanan server (2026-11-12, belum di-commit)
 
