@@ -1,7 +1,17 @@
 # Status SPJAN
 
 Catatan hidup untuk melanjutkan pekerjaan tanpa mengulang berpikir. Diperbarui di akhir setiap pekerjaan bermakna.
-Terakhir diperbarui: 2026-11-23 (halaman RAB perjalanan dinas).
+Terakhir diperbarui: 2026-11-25 (format SPJ APBN/FOLU).
+
+## Format SPJ APBN dan FOLU (2026-11-25)
+
+- Fitur: setiap SPJ punya format `APBN` (format lama, bawaan) atau `FOLU`. Dipilih di editor, tab Data, kartu Anggaran ("Format SPJ"); berlaku untuk ketiga pintu masuk (Isi manual, Buat dari ST, Naskah ST → SPJ) karena semuanya mendarat di editor. Daftar SPJ menandai baris FOLU (dan "FOLU" bisa dicari).
+- Acuan FOLU: berkas Excel pengguna "Copy of SPJ Ade.xlsx" (sheet Rincian, SPD lembar depan, Kwitansi Penutup; tidak disimpan di repo). Logo FOLU diambil dari berkas itu (`pdf/logo-folu.ts`). PDF contoh FOLU (`npm run pdf:contoh -w web`, berkas `folu.pdf`) memakai data Excel dengan nama fiktif; totalnya Rp11.154.000, sama dengan Excel.
+- Data: migrasi `1791126000036`: `surat_tugas.format` (default APBN, check), `surat_tugas.nama_akun`, dan `pengaturan.folu_*` (kode/nama akun bawaan, Pemegang Dana Operasional, PPK FOLU, Koordinator Teknis). Kolom Pengaturan baru di kartu "Format FOLU".
+- Perbedaan dokumen FOLU vs APBN: tanpa SPTB dan DPR; SPD berkop FOLU Net Sink 2030 (bukan kop Kemenhut), mata anggaran = kode + nama akun, butir 10 kosong; Rincian berurutan Uang Harian, Transportasi, Penginapan, dibayar "Pemegang Dana Operasional" (bukan Bendahara Pengeluaran Pembantu), tanda tangan "Yang bepergian", keterangan kosong = "Bukti Terlampir"; Kuitansi dengan kotak TA/Nomor Bukti/Kode Akun/Nama Akun, "Lunas Dibayar Tanggal" oleh Pemegang Dana Operasional, pemeriksa "Koordinator Teknis". Tempat tanda tangan Rincian/Kuitansi FOLU = kota kedudukan pelaksana (contoh Excel: Pekanbaru); SPD tetap dikeluarkan di kota satker.
+- Keputusan (asumsi, perlu dikonfirmasi pengguna): PPK FOLU kosong = PPK Pengaturan, Koordinator Teknis kosong = PPK FOLU (di Excel ketiganya orang yang sama); penandatangan FOLU hanya dari Pengaturan (tidak bisa diganti per SPJ, kartu "Pejabat yang Bertanggung Jawab" disembunyikan untuk FOLU); "Lembar ke" dibiarkan kosong seperti APBN (Excel mengisi 1); DPR tidak dicetak untuk FOLU walau ada pengeluaran riil; mengganti format mengganti kode akun hanya bila masih bawaan.
+- Kode: `pdf/folu/{spd,rincian,kuitansi,umum}.tsx`, `pdf/folu/teks.ts`, `pdf/format.ts` (`DOKUMEN_FORMAT`), helper SPD dipindah ke `pdf/spd-teks.ts`; `gantiFormatSt` di `lib/st-editor.ts`; `PelaksanaHasil.uraianKegiatan` (shared) untuk "Untuk Pembayaran" FOLU.
+- Verifikasi: build, lint, tes (api 230, web 76, shared 254) lolos; PDF APBN (12 halaman, tidak berubah) dan FOLU (3 halaman) dirender dan dilihat. Belum diperiksa di peramban (tanpa otomasi Chrome).
 
 ## Pesan galat 401/403 klien Qwen (2026-11-23, belum di-commit)
 
