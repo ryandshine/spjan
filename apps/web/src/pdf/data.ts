@@ -1,5 +1,7 @@
 import {
   formatAngka,
+  formatSpj,
+  type FormatSpj,
   tanggalIndonesia,
   type HasilSuratTugasDto,
   type PelaksanaHasil,
@@ -7,7 +9,13 @@ import {
   type SuratTugasDto,
 } from '@spjan/shared'
 
+export interface Penandatangan {
+  nama: string
+  nip: string
+}
+
 export interface DataDokumen {
+  format: FormatSpj
   st: SuratTugasDto
   pengaturan: PengaturanPayload
   pelaksana: PelaksanaHasil[]
@@ -19,6 +27,10 @@ export interface DataDokumen {
   teksTanggalDokumen: string
   kodeAkun: string
   pembuatDaftar: { nama: string; nip: string }
+  /** Hanya FOLU: nama akun di bawah kode akun. */
+  namaAkun: string
+  /** Penandatangan format FOLU; PPK kosong = PPK Pengaturan, Koordinator Teknis kosong = PPK FOLU. */
+  folu: { ppk: Penandatangan; pemegangDana: Penandatangan; koordinator: Penandatangan }
 }
 
 export const angka = (n: number): string => formatAngka(n)
@@ -63,8 +75,9 @@ export function siapkanDokumen(dto: HasilSuratTugasDto): DataDokumen {
   const tanggalHariIni = tanggalIndonesia(tanggalKeIso(new Date()))
   const tanggal = hasil.teksTanggalSpj || tanggalDibuat || tanggalHariIni
 
-  const rawKode = (st.kodeAkun || pengaturanGlobal.kodeAkunDefault || '').trim()
-  const sumber = st.sumberDana
+  const format = formatSpj(st)
+  const rawKode = (st.kodeAkun || (format === 'FOLU' ? pengaturanGlobal.foluKodeAkunDefault : pengaturanGlobal.kodeAkunDefault) || '').trim()
+  const sumber = format === 'APBN' ? st.sumberDana : null
   let kodeAkunFinal = rawKode
   if (sumber && rawKode) {
     if (/\((RM|PNBP)\)/i.test(kodeAkunFinal)) {
@@ -76,7 +89,14 @@ export function siapkanDokumen(dto: HasilSuratTugasDto): DataDokumen {
     }
   }
 
+  const g = pengaturanGlobal
+  const ppkFolu: Penandatangan = g.foluPpkNama?.trim()
+    ? { nama: g.foluPpkNama.trim(), nip: g.foluPpkNip?.trim() ?? '' }
+    : { nama: pengaturan.ppkNama, nip: pengaturan.ppkNip }
+  const koordinator: Penandatangan = g.foluKoordinatorNama?.trim() ? { nama: g.foluKoordinatorNama.trim(), nip: g.foluKoordinatorNip?.trim() ?? '' } : ppkFolu
+
   return {
+    format,
     st,
     pengaturan,
     pelaksana: hasil.pelaksana,
@@ -89,6 +109,12 @@ export function siapkanDokumen(dto: HasilSuratTugasDto): DataDokumen {
     pembuatDaftar: {
       nama: pengaturan.pembuatDaftarNama || pertama?.nama || '',
       nip: pengaturan.pembuatDaftarNip || (pertama ? nipCetak(pertama.nip) : ''),
+    },
+    namaAkun: (st.namaAkun?.trim() || g.foluNamaAkunDefault?.trim()) ?? '',
+    folu: {
+      ppk: ppkFolu,
+      pemegangDana: { nama: g.foluPemegangDanaNama?.trim() ?? '', nip: g.foluPemegangDanaNip?.trim() ?? '' },
+      koordinator,
     },
   }
 }

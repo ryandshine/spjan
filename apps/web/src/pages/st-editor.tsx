@@ -13,6 +13,8 @@ import {
   type PengaturanPayload,
   type Sbm,
   type SumberDana,
+  formatSpj,
+  type FormatSpj,
   type SuratTugasPayload,
   type PegawaiDto,
   type UsulanHotelItem,
@@ -59,6 +61,7 @@ import {
 } from '@/lib/queries'
 import {
   sesuaikanKodeAkun,
+  gantiFormatSt,
   sinkronkanSemuaUsulanOtomatis,
   tabBergalat,
   tambahBiayaKePelaksana,
@@ -152,6 +155,7 @@ function Editor({
   const tandaiTersimpan = (payload: SuratTugasPayload) => setBaseline(JSON.stringify(payload))
   const ubahSt = (patch: Partial<SuratTugasPayload>) => setSt((s) => ({ ...s, ...patch }))
   const ubahSumberDana = (sumberDana: SumberDana) => ubahSt({ sumberDana, kodeAkun: sesuaikanKodeAkun(st.kodeAkun || '', sumberDana) })
+  const ubahFormat = (format: FormatSpj) => ubahSt(gantiFormatSt(st, format, pengaturan))
 
   const setAktifPelaksana = daftarPelaksana.setAktif
   const pilihPelaksana = useCallback(
@@ -604,8 +608,9 @@ function Editor({
             {sudahDibuka('data') ? (
               <KelompokIsian terkunci={terkunci}>
                 <div className="grid gap-6">
-                  <KartuDataSt st={st} peta={peta} pengaturan={pengaturan} onUbah={ubahSt} onUbahSumberDana={ubahSumberDana} />
-                  <KartuPejabatSt st={st} pengaturan={pengaturan} pegawai={daftarPegawai} onUbah={ubahSt} />
+                  <KartuDataSt st={st} peta={peta} pengaturan={pengaturan} onUbah={ubahSt} onUbahSumberDana={ubahSumberDana} onUbahFormat={ubahFormat} />
+                  {/* Pejabat yang bertanggung jawab hanya tercetak di format APBN (SPTB, Kuitansi). */}
+                  {formatSpj(st) === 'APBN' ? <KartuPejabatSt st={st} pengaturan={pengaturan} pegawai={daftarPegawai} onUbah={ubahSt} /> : null}
                 </div>
               </KelompokIsian>
             ) : null}

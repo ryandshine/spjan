@@ -16,6 +16,15 @@ import type { SuratTugasRingkasDto } from '@spjan/shared'
 import { pelaksanaCocok, ringkasCariOrang } from '@/lib/cari-st'
 import { cn } from '@/lib/utils'
 
+/** Penanda format hanya untuk FOLU; APBN adalah format bawaan sehingga tidak perlu ditandai di setiap baris. */
+function BadgeFolu() {
+  return (
+    <Badge variant="outline" className="ml-2 align-middle" title="Format SPJ FOLU">
+      FOLU
+    </Badge>
+  )
+}
+
 function renderBadgeStatus(b: SuratTugasRingkasDto) {
   if (b.status === 'final') {
     return (
@@ -134,6 +143,7 @@ export default function SuratTugasListPage() {
           <Link to={`/st/${b.id}`} className="font-medium text-primary hover:underline">
             {b.nomor}
           </Link>
+          {b.format === 'FOLU' ? <BadgeFolu /> : null}
           {blokCocok(b)}
         </>
       ),
@@ -256,7 +266,7 @@ export default function SuratTugasListPage() {
               </p>
             ) : null
           }
-          teksCari={(b) => `${b.kataKunci} ${b.status === 'final' ? 'final terkunci' : 'draf'}`}
+          teksCari={(b) => `${b.kataKunci} ${b.format} ${b.status === 'final' ? 'final terkunci' : 'draf'}`}
           petunjukCari="Cari nomor ST, nama, NIP, no. SPD, tujuan, kegiatan..."
           kartuMobile={(b) => (
             <div className="rounded-lg border bg-card p-4 shadow-xs grid gap-3">
@@ -265,6 +275,7 @@ export default function SuratTugasListPage() {
                   <Link to={`/st/${b.id}`} className="font-semibold text-sm text-primary hover:underline break-all">
                     {b.nomor}
                   </Link>
+                  {b.format === 'FOLU' ? <BadgeFolu /> : null}
                   {blokCocok(b)}
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     {tanggalPendek(b.tanggal)} · {b.jumlahPelaksana} pelaksana · {b.dibuatOlehNama ?? '-'}

@@ -30,6 +30,8 @@ describe("surat tugas", () => {
     expect({ status, dikunciPada, dibukaPada, jumlahDibuka }).toEqual({ status: "draft", dikunciPada: null, dibukaPada: null, jumlahDibuka: 0 });
     expect(isi).toEqual({
       ...stResa,
+      format: "APBN",
+      namaAkun: null,
       pelaksana: stResa.pelaksana.map((p) => ({
         ...p,
         pangkatGolongan: "",
@@ -40,6 +42,19 @@ describe("surat tugas", () => {
     expect(typeof createdAt).toBe("string");
     expect(typeof updatedAt).toBe("string");
     expect((await call("GET", `/api/surat-tugas/${id}`)).json().versiSbmId).toBe(versiSbmId);
+  });
+
+  it("format FOLU dan nama akun tersimpan, bisa diganti, dan tampil di daftar; tanpa format = APBN", async () => {
+    const folu = (await call("POST", "/api/surat-tugas", { ...stResa, format: "FOLU", kodeAkun: "A.2.2.4", namaAkun: "  Pengawasan dan Pengendalian Perhutanan Sosial " })).json();
+    expect(folu).toMatchObject({ format: "FOLU", kodeAkun: "A.2.2.4", namaAkun: "Pengawasan dan Pengendalian Perhutanan Sosial" });
+    const apbn = (await call("POST", "/api/surat-tugas", { ...stResa, nomor: "ST-APBN" })).json();
+    expect(apbn).toMatchObject({ format: "APBN", namaAkun: null });
+    const daftar = (await call("GET", "/api/surat-tugas")).json() as { id: number; format: string }[];
+    expect(daftar.find((r) => r.id === folu.id)?.format).toBe("FOLU");
+    expect(daftar.find((r) => r.id === apbn.id)?.format).toBe("APBN");
+    expect((await call("PUT", `/api/surat-tugas/${folu.id}`, { ...stResa, format: "APBN", namaAkun: "" })).statusCode).toBe(200);
+    expect((await call("GET", `/api/surat-tugas/${folu.id}`)).json()).toMatchObject({ format: "APBN", namaAkun: null });
+    expect((await call("POST", "/api/surat-tugas", { ...stResa, format: "LAIN" })).statusCode).toBe(400);
   });
 
   it("daftar memuat banyak surat tugas dengan isi yang sama seperti GET per id", async () => {

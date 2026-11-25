@@ -72,6 +72,17 @@ export const PelaksanaPayloadSchema = z.object({
 export const SumberDanaSchema = z.enum(["RM", "PNBP"]);
 export type SumberDana = z.infer<typeof SumberDanaSchema>;
 
+/**
+ * Format dokumen SPJ. APBN = format DIPA satker (SPTB, SPD, Rincian, Kuitansi, DPR).
+ * FOLU = format dana FOLU Net Sink (kontribusi Norwegia): SPD, Rincian, dan Kuitansi dengan kop dan penandatangan FOLU.
+ */
+export const FORMAT_SPJ = ["APBN", "FOLU"] as const;
+export const FormatSpjSchema = z.enum(FORMAT_SPJ);
+export type FormatSpj = z.infer<typeof FormatSpjSchema>;
+
+/** Format SPJ yang berlaku; data lama tanpa format = APBN. */
+export const formatSpj = (st: { format?: FormatSpj | null }): FormatSpj => st.format ?? "APBN";
+
 export const SuratTugasPayloadSchema = z.object({
   nomor: teks(200).min(1),
   tanggal: tanggalWajib,
@@ -84,6 +95,10 @@ export const SuratTugasPayloadSchema = z.object({
   pjNama: teks(200).nullish(),
   pjNip: teks(60).nullish(),
   pjJabatan: teks(200).nullish(),
+  /** Tidak dikirim = APBN. */
+  format: FormatSpjSchema.optional(),
+  /** Nama akun yang dicetak di bawah kode akun (dipakai format FOLU), mis. "Pengawasan dan Pengendalian Perhutanan Sosial". */
+  namaAkun: teks(300).nullish(),
 });
 export type EtapePayload = z.infer<typeof EtapePayloadSchema>;
 export type BiayaPayload = z.infer<typeof BiayaPayloadSchema>;
@@ -107,6 +122,15 @@ export const PengaturanSchema = z.object({
   pembuatDaftarNip: teks(60).nullish(),
   kotaKedudukan: teks(100).min(1),
   provinsiKedudukan: teks(100).min(1),
+  /** Bawaan format FOLU. Kosong = tidak ada bawaan (kode/nama akun) atau ikut PPK (PPK dan Koordinator Teknis). */
+  foluKodeAkunDefault: teks(100).nullish(),
+  foluNamaAkunDefault: teks(300).nullish(),
+  foluPpkNama: teks(200).nullish(),
+  foluPpkNip: teks(60).nullish(),
+  foluPemegangDanaNama: teks(200).nullish(),
+  foluPemegangDanaNip: teks(60).nullish(),
+  foluKoordinatorNama: teks(200).nullish(),
+  foluKoordinatorNip: teks(60).nullish(),
 });
 export type PengaturanPayload = z.infer<typeof PengaturanSchema>;
 
@@ -258,6 +282,7 @@ export interface SbmDetailDto {
 export interface SuratTugasRingkasDto {
   id: number;
   nomor: string;
+  format: FormatSpj;
   tanggal: string;
   jumlahPelaksana: number;
   status: StatusSt;

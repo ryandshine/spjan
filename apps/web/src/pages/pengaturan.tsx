@@ -112,6 +112,19 @@ function FormPengaturan({ awal }: { awal: PengaturanPayload }) {
               {teks('pembuatDaftarNama', 'Pembuat daftar - nama (opsional)', { opsional: true, hint: 'Kosong = pelaksana pertama pada SPJ.' })}
               {teks('pembuatDaftarNip', 'Pembuat daftar - NIP (opsional)', { opsional: true })}
             </Bagian>
+            <Bagian judul="Format FOLU">
+              <p className="text-sm text-muted-foreground sm:col-span-2">
+                Bawaan untuk SPJ berformat FOLU. Kode dan nama akun mengisi SPJ FOLU baru; penandatangan tercetak di SPD, Rincian, dan Kuitansi FOLU.
+              </p>
+              {teks('foluKodeAkunDefault', 'Kode akun bawaan', { opsional: true, hint: 'Mis. A.2.2.4' })}
+              {teks('foluNamaAkunDefault', 'Nama akun bawaan', { opsional: true, hint: 'Mis. Pengawasan dan Pengendalian Perhutanan Sosial' })}
+              {teks('foluPemegangDanaNama', 'Pemegang Dana Operasional - nama', { opsional: true })}
+              {teks('foluPemegangDanaNip', 'Pemegang Dana Operasional - NIP', { opsional: true })}
+              {teks('foluPpkNama', 'Pejabat Pembuat Komitmen FOLU - nama', { opsional: true, hint: 'Kosong = Pejabat Pembuat Komitmen di atas.' })}
+              {teks('foluPpkNip', 'Pejabat Pembuat Komitmen FOLU - NIP', { opsional: true })}
+              {teks('foluKoordinatorNama', 'Koordinator Teknis - nama', { opsional: true, hint: 'Kosong = Pejabat Pembuat Komitmen FOLU.' })}
+              {teks('foluKoordinatorNip', 'Koordinator Teknis - NIP', { opsional: true })}
+            </Bagian>
             <Bagian judul="Tempat kedudukan">
               <Field label="Provinsi tempat kedudukan" htmlFor="provinsiKedudukan" error={galat.provinsiKedudukan} mode="wajib">
                 {provinsi.length > 0 ? (

@@ -244,6 +244,8 @@ export interface PelaksanaHasil {
   total: number;
   terbilang: string;
   uraianSptb: string;
+  /** Kegiatan tiap tujuan beserta lama dan tanggalnya ("... selama 7 (tujuh) hari pada tanggal ..."), tanpa kalimat pembuka/penutup. */
+  uraianKegiatan: string;
   peringatan: Peringatan[];
   /** Catatan informatif tingkat pelaksana (kelas tiket, pagu tiket, hak representasi). */
   catatan: string[];

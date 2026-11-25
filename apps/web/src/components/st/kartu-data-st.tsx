@@ -1,4 +1,4 @@
-import type { PengaturanPayload, SumberDana, SuratTugasPayload } from '@spjan/shared'
+import { formatSpj, type FormatSpj, type PengaturanPayload, type SumberDana, type SuratTugasPayload } from '@spjan/shared'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Field } from '@/components/ui/field'
@@ -13,6 +13,16 @@ const PILIHAN_SUMBER_DANA: ReadonlyArray<{ nilai: SumberDana; label: string }> =
   { nilai: 'PNBP', label: 'PNBP' },
 ]
 
+const PILIHAN_FORMAT: ReadonlyArray<{ nilai: FormatSpj; label: string }> = [
+  { nilai: 'APBN', label: 'APBN' },
+  { nilai: 'FOLU', label: 'FOLU' },
+]
+
+const KETERANGAN_FORMAT: Record<FormatSpj, string> = {
+  APBN: 'Dokumen: SPTB, SPD, Rincian, Kuitansi, dan DPR bila ada pengeluaran riil.',
+  FOLU: 'Dokumen: SPD, Rincian, dan Kuitansi berkop FOLU, ditandatangani Pemegang Dana Operasional (atur di Pengaturan).',
+}
+
 /** Isian utama surat tugas dalam dua kartu: identitas surat (nomor, tanggal, catatan) dan anggaran (tahun, sumber dana, kode akun). */
 export function KartuDataSt({
   st,
@@ -20,14 +30,17 @@ export function KartuDataSt({
   pengaturan,
   onUbah,
   onUbahSumberDana,
+  onUbahFormat,
 }: {
   st: SuratTugasPayload
   peta: PetaGalat
   pengaturan: PengaturanPayload
   onUbah: (patch: Partial<SuratTugasPayload>) => void
   onUbahSumberDana: (sumberDana: SumberDana) => void
+  onUbahFormat: (format: FormatSpj) => void
 }) {
   const sumberDanaAktif = st.sumberDana ?? 'RM'
+  const format = formatSpj(st)
 
   return (
     <>
@@ -83,16 +96,26 @@ export function KartuDataSt({
               }}
             />
           </Field>
-          <Field label="Sumber dana (mata anggaran)" htmlFor="st-sumber-dana" mode="wajib" hint="Memilih RM atau PNBP menyesuaikan kode akun otomatis.">
-            <div className="flex items-center gap-4 pt-1.5">
-              {PILIHAN_SUMBER_DANA.map(({ nilai, label }) => (
+          <Field
+            label="Format SPJ"
+            htmlFor="st-format"
+            mode="wajib"
+            hint={KETERANGAN_FORMAT[format]}
+            warning={
+              format === 'FOLU' && !pengaturan.foluPemegangDanaNama?.trim()
+                ? 'Pemegang Dana Operasional belum diatur di Pengaturan, jadi nama penandatangannya kosong di Rincian dan Kuitansi.'
+                : undefined
+            }
+          >
+            <div id="st-format" role="radiogroup" aria-label="Format SPJ" className="flex items-center gap-4 pt-1.5">
+              {PILIHAN_FORMAT.map(({ nilai, label }) => (
                 <label key={nilai} className="flex cursor-pointer items-center gap-2 text-sm font-medium">
                   <input
                     type="radio"
-                    name="sumberDana"
+                    name="formatSpj"
                     value={nilai}
-                    checked={sumberDanaAktif === nilai}
-                    onChange={() => onUbahSumberDana(nilai)}
+                    checked={format === nilai}
+                    onChange={() => onUbahFormat(nilai)}
                     className="size-4 text-primary focus:ring-primary"
                   />
                   {label}
@@ -100,9 +123,45 @@ export function KartuDataSt({
               ))}
             </div>
           </Field>
-          <Field label="Kode akun (mata anggaran)" htmlFor="st-akun" className="sm:col-span-2" error={peta.kodeAkun} mode="wajib">
+          {format === 'APBN' ? (
+            <Field label="Sumber dana (mata anggaran)" htmlFor="st-sumber-dana" mode="wajib" hint="Memilih RM atau PNBP menyesuaikan kode akun otomatis.">
+              <div className="flex items-center gap-4 pt-1.5">
+                {PILIHAN_SUMBER_DANA.map(({ nilai, label }) => (
+                  <label key={nilai} className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+                    <input
+                      type="radio"
+                      name="sumberDana"
+                      value={nilai}
+                      checked={sumberDanaAktif === nilai}
+                      onChange={() => onUbahSumberDana(nilai)}
+                      className="size-4 text-primary focus:ring-primary"
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            </Field>
+          ) : null}
+          <Field
+            label={format === 'FOLU' ? 'Kode akun' : 'Kode akun (mata anggaran)'}
+            htmlFor="st-akun"
+            className="sm:col-span-2"
+            error={peta.kodeAkun}
+            mode="wajib"
+            hint={format === 'FOLU' ? 'Kode kegiatan FOLU, mis. A.2.2.4.' : undefined}
+          >
             <Input id="st-akun" value={st.kodeAkun} onChange={(e) => onUbah({ kodeAkun: e.target.value })} />
           </Field>
+          {format === 'FOLU' ? (
+            <Field label="Nama akun" htmlFor="st-nama-akun" className="sm:col-span-2" error={peta.namaAkun} mode="opsional" hint="Tercetak di bawah kode akun pada SPD dan Kuitansi.">
+              <Input
+                id="st-nama-akun"
+                value={st.namaAkun ?? ''}
+                placeholder={pengaturan.foluNamaAkunDefault ?? undefined}
+                onChange={(e) => onUbah({ namaAkun: e.target.value === '' ? null : e.target.value })}
+              />
+            </Field>
+          ) : null}
         </CardContent>
       </Card>
     </>

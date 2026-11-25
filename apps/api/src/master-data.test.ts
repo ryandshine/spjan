@@ -89,6 +89,18 @@ describe("pengaturan", () => {
     expect((await call("GET", "/api/pengaturan")).json()).toMatchObject({ kodeSatker: "693712", ppkNama: "Priyo Kusumedi, S.Hut., M.P." });
     expect((await call("PUT", "/api/pengaturan", { ...baru, tahunAnggaran: 1 })).statusCode).toBe(400);
   });
+
+  it("bawaan format FOLU tersimpan; isian kosong disimpan sebagai null", async () => {
+    const awal = (await call("GET", "/api/pengaturan")).json();
+    expect(awal).toMatchObject({ foluPemegangDanaNama: null, foluKoordinatorNama: null });
+    const baru = { ...awal, foluKodeAkunDefault: "A.2.2.4", foluPemegangDanaNama: "Dwiki Faiz Savianto, S.KPm., M.Si", foluPpkNama: "  " };
+    expect((await call("PUT", "/api/pengaturan", baru)).statusCode).toBe(200);
+    expect((await call("GET", "/api/pengaturan")).json()).toMatchObject({
+      foluKodeAkunDefault: "A.2.2.4",
+      foluPemegangDanaNama: "Dwiki Faiz Savianto, S.KPm., M.Si",
+      foluPpkNama: null,
+    });
+  });
 });
 
 describe("SBM", () => {

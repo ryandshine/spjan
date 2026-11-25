@@ -10,7 +10,7 @@ import { siapkanDokumen } from '../src/pdf/data'
 import { daftarkanFont } from '../src/pdf/fonts'
 import { SpjDocument } from '../src/pdf/spj-document'
 import { LOGO_KEMENHUT_BASE64 } from '../src/pdf/logo'
-import { hasilContoh, laporanContoh } from './sample-data'
+import { PENGATURAN_FOLU_CONTOH, ST_FOLU_CONTOH, hasilContoh, laporanContoh } from './sample-data'
 
 const aku = path.dirname(fileURLToPath(import.meta.url))
 const keluar = path.resolve(process.argv[2] ?? '/tmp/spjan-pdf')
@@ -19,6 +19,10 @@ daftarkanFont(path.resolve(aku, '../public/fonts'))
 const d = siapkanDokumen(hasilContoh())
 await renderToFile(<SpjDocument d={d} jenis="semua" />, path.join(keluar, 'semua.pdf'))
 console.log('ditulis', path.join(keluar, 'semua.pdf'))
+
+const dFolu = siapkanDokumen(hasilContoh(ST_FOLU_CONTOH, PENGATURAN_FOLU_CONTOH))
+await renderToFile(<SpjDocument d={dFolu} jenis="semua" />, path.join(keluar, 'folu.pdf'))
+console.log('ditulis', path.join(keluar, 'folu.pdf'))
 
 const fotoContoh: FotoDokumentasi[] = [
   '17 September 2026, Koordinasi di Kantor Balai PS Palembang',

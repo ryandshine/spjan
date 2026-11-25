@@ -5,7 +5,10 @@ import {
   norm,
   parseTanggal,
   selisihHari,
+  formatSpj,
   type EtapePayload,
+  type FormatSpj,
+  type PengaturanPayload,
   type BiayaPayload,
   type PegawaiDto,
   type SumberDana,
@@ -27,6 +30,29 @@ export function sesuaikanKodeAkun(kodeAkun: string, sumberDana: SumberDana): str
   if (POLA_SUMBER_DANA.test(kodeAkun)) return kodeAkun.replace(POLA_SUMBER_DANA, sumberDana)
   const bersih = kodeAkun.trim()
   return bersih ? `${bersih} (${sumberDana})` : kodeAkun
+}
+
+/**
+ * Mengganti format SPJ. Kode akun yang masih bawaan format lama (atau kosong) diganti bawaan format baru; kode yang
+ * diketik sendiri dibiarkan. Nama akun hanya dipakai FOLU: diisi bawaan saat pindah ke FOLU bila kosong, dikosongkan saat ke APBN.
+ */
+export function gantiFormatSt(
+  st: SuratTugasPayload,
+  format: FormatSpj,
+  pengaturan: Pick<PengaturanPayload, 'kodeAkunDefault' | 'foluKodeAkunDefault' | 'foluNamaAkunDefault'>,
+): Partial<SuratTugasPayload> {
+  if (formatSpj(st) === format) return {}
+  const sumberDana = st.sumberDana ?? 'RM'
+  const bawaanApbn = pengaturan.kodeAkunDefault.trim()
+  const bawaanFolu = pengaturan.foluKodeAkunDefault?.trim() ?? ''
+  const kode = st.kodeAkun.trim()
+  const masihBawaan =
+    format === 'FOLU'
+      ? kode === '' || kode === bawaanApbn || kode === sesuaikanKodeAkun(bawaanApbn, sumberDana)
+      : kode === '' || kode === bawaanFolu
+  const kodeAkun = masihBawaan ? (format === 'FOLU' ? bawaanFolu : sesuaikanKodeAkun(bawaanApbn, sumberDana)) : st.kodeAkun
+  const namaAkun = format === 'FOLU' ? st.namaAkun?.trim() || pengaturan.foluNamaAkunDefault?.trim() || null : null
+  return { format, kodeAkun, namaAkun }
 }
 
 /**

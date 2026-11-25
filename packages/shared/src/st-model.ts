@@ -16,6 +16,8 @@ export function stKosong(kodeAkun = "", tahunAnggaran: number | null = null, sum
     pjNama: null,
     pjNip: null,
     pjJabatan: null,
+    format: "APBN",
+    namaAkun: null,
   };
 }
 

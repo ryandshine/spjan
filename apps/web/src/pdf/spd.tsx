@@ -1,16 +1,10 @@
 import { Image, Page, StyleSheet, Text, View } from '@react-pdf/renderer'
-import {
-  INSTANSI_BAWAAN,
-  daftarTujuan,
-  proper,
-  type EtapePayload,
-  type PelaksanaHasil,
-  type PelaksanaPayload,
-} from '@spjan/shared'
+import { INSTANSI_BAWAAN, type PelaksanaHasil, type PelaksanaPayload } from '@spjan/shared'
 
 import { nipCetak, type DataDokumen } from './data'
 import { PDF_FONT } from './fonts'
 import { lamaPerjalanan } from './lama-perjalanan'
+import { getAlatAngkutan, getPangkatGolongan, getTempatTujuan, getTingkatBiaya } from './spd-teks'
 import { LOGO_KEMENHUT_BASE64 } from './logo'
 
 const B = '0.75pt solid #000'
@@ -196,46 +190,6 @@ const s = StyleSheet.create({
     fontWeight: 700,
   },
 })
-
-function getTingkatBiaya(status: string | null | undefined): string {
-  if (status === 'PEJABAT_NEGARA_WAMEN') return 'A'
-  if (status === 'ESELON_I' || status === 'ESELON_II') return 'B'
-  return 'C'
-}
-
-function getPangkatGolongan(status: string | null | undefined): string {
-  if (status === 'ESELON_II') return 'Pembina Utama Muda - IV/c'
-  if (status === 'ESELON_III_GOL_IV') return 'Pembina - (IV/a)'
-  return '-'
-}
-
-function getAlatAngkutan(payload?: PelaksanaPayload): string {
-  const biaya = payload?.biaya ?? []
-  const adaPesawat = biaya.some(
-    (b) =>
-      b.jenis === 'TIKET_PERGI' ||
-      b.jenis === 'TIKET_KEMBALI' ||
-      b.jenis === 'TAKSI_TERMINAL' ||
-      /pesawat|udara/i.test(b.uraian || ''),
-  )
-  const adaKapal = biaya.some((b) => b.jenis === 'TIKET_KAPAL')
-  if (adaPesawat && adaKapal) return 'Transportasi Udara, Laut, dan Darat'
-  if (adaPesawat) return 'Transportasi Udara dan Darat'
-  if (adaKapal) return 'Transportasi Laut dan Darat'
-  return 'Transportasi Darat'
-}
-
-function getTempatTujuan(etape: EtapePayload[] = [], kedudukan?: string | null): string {
-  const adaKabupaten = etape.some((e) => (e.kabupaten?.length ?? 0) > 0)
-  const tujuan = adaKabupaten
-    ? daftarTujuan(etape, kedudukan)
-    : etape.map((e) => e.kota?.trim() || proper(e.provinsi?.trim() || '')).filter(Boolean)
-  const unik = [...new Set(tujuan)]
-  if (unik.length === 0) return '-'
-  if (unik.length === 1) return unik[0]!
-  if (unik.length === 2) return `${unik[0]} dan ${unik[1]}`
-  return `${unik.slice(0, -1).join(', ')} dan ${unik[unik.length - 1]}`
-}
 
 export function SpdPage({
   d,

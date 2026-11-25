@@ -17,6 +17,7 @@ import {
   sudahAdaBiayaTiket,
   terapkanHotelKeEtape,
   sesuaikanKodeAkun,
+  gantiFormatSt,
   sinkronkanSemuaUsulanOtomatis,
   tabBergalat,
   tambahBiayaKePelaksana,
@@ -55,6 +56,30 @@ describe('sesuaikanKodeAkun', () => {
 
   it('tidak mengubah kode akun kosong', () => {
     expect(sesuaikanKodeAkun('', 'RM')).toBe('')
+  })
+})
+
+describe('gantiFormatSt', () => {
+  const pengaturan = { kodeAkunDefault: '524111', foluKodeAkunDefault: 'A.2.2.4', foluNamaAkunDefault: 'Pengawasan dan Pengendalian Perhutanan Sosial' }
+
+  it('ke FOLU mengganti kode akun bawaan APBN dan mengisi nama akun bawaan', () => {
+    const st = { ...stKosong('524111 (RM)', 2026), kodeAkun: '524111 (RM)' }
+    expect(gantiFormatSt(st, 'FOLU', pengaturan)).toEqual({ format: 'FOLU', kodeAkun: 'A.2.2.4', namaAkun: 'Pengawasan dan Pengendalian Perhutanan Sosial' })
+  })
+
+  it('kode akun yang diketik sendiri dan nama akun yang sudah diisi tidak ditimpa', () => {
+    const st = { ...stKosong('999999', 2026), namaAkun: 'Akun lain' }
+    expect(gantiFormatSt(st, 'FOLU', pengaturan)).toEqual({ format: 'FOLU', kodeAkun: '999999', namaAkun: 'Akun lain' })
+  })
+
+  it('kembali ke APBN memulihkan kode bawaan sesuai sumber dana dan mengosongkan nama akun', () => {
+    const st = { ...stKosong('A.2.2.4', 2026, 'PNBP'), format: 'FOLU' as const, namaAkun: 'X' }
+    expect(gantiFormatSt(st, 'APBN', pengaturan)).toEqual({ format: 'APBN', kodeAkun: '524111 (PNBP)', namaAkun: null })
+  })
+
+  it('format sama tidak mengubah apa pun; data lama tanpa format dianggap APBN', () => {
+    const lama = { ...stKosong('524111', 2026), format: undefined }
+    expect(gantiFormatSt(lama, 'APBN', pengaturan)).toEqual({})
   })
 })
 

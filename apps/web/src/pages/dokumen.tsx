@@ -21,6 +21,7 @@ import { unduhBlob } from '@/lib/unduh'
 import { cn } from '@/lib/utils'
 import { siapkanDokumen, type DataDokumen } from '@/pdf/data'
 import { daftarkanFont } from '@/pdf/fonts'
+import { DOKUMEN_FORMAT } from '@/pdf/format'
 import { SpjDocument, type JenisDokumen } from '@/pdf/spj-document'
 
 daftarkanFont(`${window.location.origin}/fonts`)
@@ -101,7 +102,7 @@ function buatNamaFileDokumen(d: DataDokumen, terpilih: Pilihan): string {
       break
   }
 
-  return `${tgl}_${labelDok}_${nomorSt}.pdf`
+  return `${tgl}_${d.format === 'FOLU' ? 'FOLU_' : ''}${labelDok}_${nomorSt}.pdf`
 }
 
 export default function DokumenPage() {
@@ -217,12 +218,13 @@ export default function DokumenPage() {
   const blobTerakhir = useRef<Blob | null>(null)
 
   const pilihan: Pilihan[] = useMemo(() => {
-    const daftar: Pilihan[] = [{ kunci: 'sptb', label: 'SPTB', jenis: 'sptb' }]
+    const opsi = DOKUMEN_FORMAT[d?.format ?? 'APBN']
+    const daftar: Pilihan[] = opsi.sptb ? [{ kunci: 'sptb', label: 'SPTB', jenis: 'sptb' }] : []
     d?.pelaksana.forEach((p, i) => {
       daftar.push({ kunci: `spd:${i}`, label: 'SPD', jenis: 'spd', indeks: i })
       daftar.push({ kunci: `rincian:${i}`, label: 'Rincian', jenis: 'rincian', indeks: i })
       daftar.push({ kunci: `kuitansi:${i}`, label: 'Kuitansi', jenis: 'kuitansi', indeks: i })
-      if (p.pengeluaranRiil && p.pengeluaranRiil.length > 0) {
+      if (opsi.dpr && p.pengeluaranRiil && p.pengeluaranRiil.length > 0) {
         daftar.push({ kunci: `dpr:${i}`, label: 'DPR', jenis: 'dpr', indeks: i })
       }
     })
@@ -270,7 +272,7 @@ export default function DokumenPage() {
       <PageHeader
         title="Dokumen"
         rapat
-        description={d.st.nomor}
+        description={`${d.st.nomor} · Format ${d.format}`}
         actions={
           <>
             <Link to={`/st/${id}`} className={buttonVariants({ variant: 'outline' })}>

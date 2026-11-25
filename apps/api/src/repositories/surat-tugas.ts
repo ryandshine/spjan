@@ -1,6 +1,6 @@
 import type { ArahTaksi, HotelTambahan } from "@spjan/shared";
 import type { PoolClient } from "pg";
-import { INSTANSI_BAWAAN, normalkanUraianTiket, type StatusKode, type StatusSt, type SuratTugasDto, type SuratTugasPayload, type SuratTugasRingkasDto } from "@spjan/shared";
+import { INSTANSI_BAWAAN, formatSpj, normalkanUraianTiket, type FormatSpj, type StatusKode, type StatusSt, type SuratTugasDto, type SuratTugasPayload, type SuratTugasRingkasDto } from "@spjan/shared";
 
 import type { Db } from "../db.js";
 import { withTransaction } from "../db.js";
@@ -14,19 +14,20 @@ export async function listSuratTugas(db: Db, pengguna: { id: number; peran: stri
     nomor: string;
     tanggal: string;
     status: StatusSt;
+    format: FormatSpj;
     dibuat_oleh: number | null;
     dibuat_oleh_nama: string | null;
     n: number;
     updated_at: Date;
   }>(
-    `select st.id, st.nomor, st.tanggal, st.status, st.updated_at, st.dibuat_oleh, u.nama as dibuat_oleh_nama,
+    `select st.id, st.nomor, st.tanggal, st.status, st.format, st.updated_at, st.dibuat_oleh, u.nama as dibuat_oleh_nama,
             (select count(*)::int from pelaksana p where p.st_id = st.id) as n
        from surat_tugas st left join users u on u.id = st.dibuat_oleh
       where st.dihapus_pada is null ${pengguna.peran === "admin" ? "" : `and ${kondisiTerlihat("st", "$1")}`}
       order by st.tanggal desc, st.id desc`,
     pengguna.peran === "admin" ? [] : [pengguna.id],
   );
-  return rows.map((r) => ({ id: r.id, nomor: r.nomor, tanggal: r.tanggal, status: r.status, dibuatOleh: r.dibuat_oleh, dibuatOlehNama: r.dibuat_oleh_nama, jumlahPelaksana: r.n, updatedAt: r.updated_at.toISOString() }));
+  return rows.map((r) => ({ id: r.id, nomor: r.nomor, format: r.format, tanggal: r.tanggal, status: r.status, dibuatOleh: r.dibuat_oleh, dibuatOlehNama: r.dibuat_oleh_nama, jumlahPelaksana: r.n, updatedAt: r.updated_at.toISOString() }));
 }
 
 interface StRow {
@@ -47,6 +48,8 @@ interface StRow {
   pj_nama: string | null;
   pj_nip: string | null;
   pj_jabatan: string | null;
+  format: FormatSpj;
+  nama_akun: string | null;
   created_at: Date;
   updated_at: Date;
 }
@@ -167,6 +170,8 @@ export async function muatSuratTugas(db: Db, ids: number[]): Promise<SuratTugasD
       pjNama: st.pj_nama ?? null,
       pjNip: st.pj_nip ?? null,
       pjJabatan: st.pj_jabatan ?? null,
+      format: st.format,
+      namaAkun: st.nama_akun ?? null,
       pelaksana: pel.map((p) => ({
         pegawaiId: p.pegawai_id,
         nama: p.nama,
@@ -276,8 +281,8 @@ async function sisipkanPelaksana(client: PoolClient, stId: number, pelaksana: Su
 export async function createSuratTugas(payload: SuratTugasPayload, versiSbmId: number, dibuatOleh: number | null): Promise<number> {
   return withTransaction(async (client) => {
     const { rows } = await client.query<{ id: number }>(
-      `insert into surat_tugas (nomor, tanggal, tanggal_spj, kode_akun, versi_sbm_id, catatan, tahun_anggaran, sumber_dana, pj_nama, pj_nip, pj_jabatan, dibuat_oleh)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) returning id`,
+      `insert into surat_tugas (nomor, tanggal, tanggal_spj, kode_akun, versi_sbm_id, catatan, tahun_anggaran, sumber_dana, pj_nama, pj_nip, pj_jabatan, dibuat_oleh, format, nama_akun)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) returning id`,
       [
         payload.nomor,
         payload.tanggal,
@@ -291,6 +296,8 @@ export async function createSuratTugas(payload: SuratTugasPayload, versiSbmId: n
         payload.pjNip ?? null,
         payload.pjJabatan ?? null,
         dibuatOleh,
+        formatSpj(payload),
+        payload.namaAkun?.trim() || null,
       ],
     );
     const id = (rows[0] as { id: number }).id;
@@ -304,7 +311,8 @@ export async function replaceSuratTugas(id: number, payload: SuratTugasPayload):
   return withTransaction(async (client) => {
     const { rowCount } = await client.query(
       `update surat_tugas set nomor = $2, tanggal = $3, tanggal_spj = $4, kode_akun = $5, catatan = $6,
-         tahun_anggaran = $7, sumber_dana = $8, pj_nama = $9, pj_nip = $10, pj_jabatan = $11, updated_at = now()
+         tahun_anggaran = $7, sumber_dana = $8, pj_nama = $9, pj_nip = $10, pj_jabatan = $11,
+         format = $12, nama_akun = $13, updated_at = now()
         where id = $1 and status = 'draft' and dihapus_pada is null`,
       [
         id,
@@ -318,6 +326,8 @@ export async function replaceSuratTugas(id: number, payload: SuratTugasPayload):
         payload.pjNama ?? null,
         payload.pjNip ?? null,
         payload.pjJabatan ?? null,
+        formatSpj(payload),
+        payload.namaAkun?.trim() || null,
       ],
     );
     if (!rowCount) {

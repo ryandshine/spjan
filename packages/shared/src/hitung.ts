@@ -699,6 +699,7 @@ function urutanBiayaTransport(jenis: JenisBiaya): number {
     total,
     terbilang: terbilangRupiah(total),
     uraianSptb,
+    uraianKegiatan: segmen.join(" dan "),
     peringatan,
     catatan,
   };

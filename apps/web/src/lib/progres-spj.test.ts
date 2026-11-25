@@ -64,6 +64,7 @@ describe('hitungProgresSpj', () => {
       terbilangPengeluaranRiil: 'Nol rupiah',
       terbilang: 'Satu juta rupiah',
       uraianSptb: 'Biaya perjalanan',
+      uraianKegiatan: '',
       uangHarian: [],
       representasi: [],
       transport: [],

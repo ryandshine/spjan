@@ -103,6 +103,62 @@ export const ST_CONTOH: SuratTugasPayload = {
   ],
 }
 
+/** Pengaturan dengan bawaan FOLU; nama orang fiktif. */
+export const PENGATURAN_FOLU_CONTOH: PengaturanPayload = {
+  ...PENGATURAN_CONTOH,
+  foluKodeAkunDefault: 'A.2.2.4',
+  foluNamaAkunDefault: 'Pengawasan dan Pengendalian Perhutanan Sosial',
+  foluPemegangDanaNama: 'Pemegang Dana Contoh, S.KPm., M.Si',
+  foluPemegangDanaNip: 'NIP. 19970910 202203 1 013',
+}
+
+const HARI_FOLU = ['2026-10-05', '2026-10-06', '2026-10-07', '2026-10-08', '2026-10-09', '2026-10-10', '2026-10-11']
+
+/** SPJ FOLU meniru templat Excel FOLU (Pekanbaru ke Bengkalis, 7 hari, uang harian 60%); nama pelaksana fiktif. */
+export const ST_FOLU_CONTOH: SuratTugasPayload = {
+  nomor: 'ST.679/VI-5/BPS-I/PSL.03.03/B/10/2026',
+  tanggal: '2026-10-01',
+  tanggalSpj: '2026-10-12',
+  kodeAkun: 'A.2.2.4',
+  namaAkun: 'Pengawasan dan Pengendalian Perhutanan Sosial',
+  format: 'FOLU',
+  catatan: '',
+  pelaksana: [
+    {
+      pegawaiId: null,
+      nama: 'Pelaksana Contoh, S.Hut.',
+      nip: '199107182022032003',
+      jabatan: 'Penelaah Teknis Kebijakan',
+      instansi: 'Balai PS Kampar',
+      pangkatGolongan: 'Penata Muda Tk.I/III.b',
+      status: 'ESELON_IV_GOL_III_II_I',
+      noSpd: '540/PPS/FOLUNC2-3/KW/10/2026',
+      tanggalSpd: '2026-10-01',
+      kotaKedudukan: 'Pekanbaru',
+      provinsiKedudukan: 'RIAU',
+      etape: [
+        {
+          provinsi: 'RIAU',
+          kota: 'Kab. Bengkalis',
+          kegiatan: 'Sosialisasi, Koordinasi Penanganan Kebakaran Hutan dan Lahan Serta Pengawasan Perhutanan Sosial di Kecamatan Bengkalis, Kabupaten Bengkalis',
+          berangkat: HARI_FOLU[0]!,
+          pulang: HARI_FOLU[6]!,
+          malamOverride: null,
+          hotelNama: 'Penginapan',
+          hotelTarif: 550_000,
+          dinasJabatan: false,
+          fullboardDates: [],
+          tanpaUangHarianDates: [],
+          uangHarian60Dates: HARI_FOLU,
+        },
+      ],
+      biaya: [
+        { jenis: 'SEWA_RODA4', provinsi: 'RIAU', uraian: 'Sewa Mobil Terios ke Desa Kelemantan Barat, Kab. Bengkalis', qty: 7, satuan: 'hari', tarif: 900_000, keterangan: null, etapeIndex: 0 },
+      ],
+    },
+  ],
+}
+
 export function hasilContoh(st: SuratTugasPayload = ST_CONTOH, pengaturan: PengaturanPayload = PENGATURAN_CONTOH): HasilSuratTugasDto {
   const dto: SuratTugasDto = { ...st, id: 1, versiSbmId: 1, createdAt: '2026-10-04T00:00:00.000Z', updatedAt: '2026-10-04T00:00:00.000Z' }
   return { suratTugas: dto, pengaturan, hasil: hitungSpj(toSpjInput(st, pengaturan), SBM_2026) }

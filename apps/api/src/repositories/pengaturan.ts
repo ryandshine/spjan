@@ -19,6 +19,14 @@ interface Row {
   pembuat_daftar_nip: string | null;
   kota_kedudukan: string;
   provinsi_kedudukan: string;
+  folu_kode_akun_default: string | null;
+  folu_nama_akun_default: string | null;
+  folu_ppk_nama: string | null;
+  folu_ppk_nip: string | null;
+  folu_pemegang_dana_nama: string | null;
+  folu_pemegang_dana_nip: string | null;
+  folu_koordinator_nama: string | null;
+  folu_koordinator_nip: string | null;
 }
 
 function map(r: Row): PengaturanPayload {
@@ -39,8 +47,18 @@ function map(r: Row): PengaturanPayload {
     pembuatDaftarNip: r.pembuat_daftar_nip,
     kotaKedudukan: r.kota_kedudukan,
     provinsiKedudukan: r.provinsi_kedudukan,
+    foluKodeAkunDefault: r.folu_kode_akun_default,
+    foluNamaAkunDefault: r.folu_nama_akun_default,
+    foluPpkNama: r.folu_ppk_nama,
+    foluPpkNip: r.folu_ppk_nip,
+    foluPemegangDanaNama: r.folu_pemegang_dana_nama,
+    foluPemegangDanaNip: r.folu_pemegang_dana_nip,
+    foluKoordinatorNama: r.folu_koordinator_nama,
+    foluKoordinatorNip: r.folu_koordinator_nip,
   };
 }
+
+const kosongKeNull = (v: string | null | undefined): string | null => (v?.trim() ? v.trim() : null);
 
 export async function getPengaturan(db: Db): Promise<PengaturanPayload> {
   const { rows } = await db.query<Row>("select * from pengaturan where id = 1");
@@ -56,7 +74,8 @@ export async function savePengaturan(db: Db, p: PengaturanPayload): Promise<Peng
        ppk_nama = $6, ppk_nip = $7, bendahara_nama = $8, bendahara_nip = $9,
        pj_nama = $10, pj_nip = $11, pj_jabatan = $12,
        pembuat_daftar_nama = $13, pembuat_daftar_nip = $14,
-       kota_kedudukan = $15, provinsi_kedudukan = $16, updated_at = now()
+       kota_kedudukan = $15, provinsi_kedudukan = $16,
+       folu_kode_akun_default = $17, folu_nama_akun_default = $18, folu_ppk_nama = $19, folu_ppk_nip = $20, folu_pemegang_dana_nama = $21, folu_pemegang_dana_nip = $22, folu_koordinator_nama = $23, folu_koordinator_nip = $24, updated_at = now()
      where id = 1 returning *`,
     [
       p.kodeSatker, p.namaSatker, p.dasarDipa, p.kodeAkunDefault, p.tahunAnggaran,
@@ -64,6 +83,7 @@ export async function savePengaturan(db: Db, p: PengaturanPayload): Promise<Peng
       p.pjNama, p.pjNip, p.pjJabatan,
       p.pembuatDaftarNama ?? null, p.pembuatDaftarNip ?? null,
       p.kotaKedudukan, p.provinsiKedudukan,
+      kosongKeNull(p.foluKodeAkunDefault), kosongKeNull(p.foluNamaAkunDefault), kosongKeNull(p.foluPpkNama), kosongKeNull(p.foluPpkNip), kosongKeNull(p.foluPemegangDanaNama), kosongKeNull(p.foluPemegangDanaNip), kosongKeNull(p.foluKoordinatorNama), kosongKeNull(p.foluKoordinatorNip),
     ],
   );
   return map(rows[0] as Row);
