@@ -29,15 +29,33 @@ export function mimeGambar(b64: string): string {
   return "image/png";
 }
 
+export interface OpsiKlienOpenAi {
+  openRouterApiKey?: string;
+  qwenApiKey?: string;
+  referer?: string;
+  judulAplikasi?: string;
+}
+
+const adalahOpenRouter = (baseUrl: string) => baseUrl.includes("openrouter.ai");
+
 /**
- * Klien format OpenAI `chat/completions` (dipakai Qwen lewat DashScope/Model Studio).
+ * Klien format OpenAI `chat/completions` (dipakai OpenRouter dan Qwen lewat DashScope/Model Studio).
  * Skema JSON tidak didukung semua model, jadi skema disisipkan ke prompt dan diminta `json_object`.
  */
-export function buatKlienOpenAi(apiKey: string | undefined): KlienAi {
+export function buatKlienOpenAi(opsiOrKey: string | undefined | OpsiKlienOpenAi): KlienAi {
+  const opsi: OpsiKlienOpenAi =
+    typeof opsiOrKey === "string" || opsiOrKey === undefined ? { qwenApiKey: opsiOrKey } : opsiOrKey;
   return {
     async chat(p: PermintaanAi): Promise<string> {
+      const openRouter = adalahOpenRouter(p.baseUrl);
+      const apiKey = openRouter ? opsi.openRouterApiKey : opsi.qwenApiKey;
       if (!apiKey) {
-        throw new AiGalat("KUNCI_DITOLAK", "API key Qwen belum diatur (QWEN_API_KEY atau DASHSCOPE_API_KEY).");
+        throw new AiGalat(
+          "KUNCI_DITOLAK",
+          openRouter
+            ? "API key OpenRouter belum diatur (OPENROUTER_API_KEY)."
+            : "API key Qwen belum diatur (QWEN_API_KEY atau DASHSCOPE_API_KEY).",
+        );
       }
       const prompt = p.skema ? `${p.prompt}\n\nJawab hanya dengan JSON yang sesuai JSON Schema berikut:\n${JSON.stringify(p.skema)}` : p.prompt;
       const gambar = p.gambar ?? [];
@@ -58,12 +76,20 @@ export function buatKlienOpenAi(apiKey: string | undefined): KlienAi {
         ...(p.baseUrl.includes("dashscope") ? { enable_thinking: false } : {}),
         messages: [{ role: "user", content }],
       };
+      const headers: Record<string, string> = {
+        "content-type": "application/json",
+        authorization: `Bearer ${apiKey}`,
+      };
+      if (openRouter) {
+        if (opsi.referer) headers["HTTP-Referer"] = opsi.referer;
+        headers["X-Title"] = opsi.judulAplikasi ?? "SPJAN";
+      }
       let status: number;
       let teks: string;
       try {
         const res = await fetch(`${p.baseUrl.replace(/\/+$/, "")}/chat/completions`, {
           method: "POST",
-          headers: { "content-type": "application/json", authorization: `Bearer ${apiKey}` },
+          headers,
           body: JSON.stringify(body),
           signal: AbortSignal.timeout(p.timeoutMs ?? 120_000),
         });
@@ -78,14 +104,29 @@ export function buatKlienOpenAi(apiKey: string | undefined): KlienAi {
       }
       if (status === 401) {
         const { kode, pesan } = alasanPenolakan(teks, apiKey);
-        throw new AiGalat("KUNCI_DITOLAK", `API key ditolak (401${kode ? `, ${kode}` : ""}${pesan ? `: ${pesan}` : ""}). Periksa QWEN_API_KEY di environment server.`);
+        const namaEnv = openRouter ? "OPENROUTER_API_KEY" : "QWEN_API_KEY";
+        throw new AiGalat(
+          "KUNCI_DITOLAK",
+          `API key ditolak (401${kode ? `, ${kode}` : ""}${pesan ? `: ${pesan}` : ""}). Periksa ${namaEnv} di environment server.`,
+        );
+      }
+      if (status === 402) {
+        const { kode, pesan } = alasanPenolakan(teks, apiKey);
+        throw new AiGalat(
+          "KUNCI_DITOLAK",
+          openRouter
+            ? `Saldo kredit OpenRouter habis atau tidak mencukupi (402${kode ? `, ${kode}` : ""}${pesan ? `: ${pesan}` : ""}). Isi ulang kredit di akun OpenRouter.`
+            : `Saldo atau kuota layanan model tidak mencukupi (402${kode ? `, ${kode}` : ""}${pesan ? `: ${pesan}` : ""}).`,
+        );
       }
       if (status === 403) {
         // 403 berbeda dari 401: key dikenali, tetapi akun/workspace tidak boleh memakai model atau kuotanya habis.
         const { kode, pesan } = alasanPenolakan(teks, apiKey);
+        const penyedia = openRouter ? "OpenRouter" : "Model Studio";
+        const rincian = openRouter ? "izin model, saldo, dan pengaturan" : "izin model, kuota, dan wilayah";
         throw new AiGalat(
           "KUNCI_DITOLAK",
-          `Akses ditolak (403${kode ? `, ${kode}` : ""}${pesan ? `: ${pesan}` : ""}): key dikenali, tetapi akun tidak boleh memakai model ${p.model}. Periksa izin model, kuota, dan wilayah di Model Studio.`,
+          `Akses ditolak (403${kode ? `, ${kode}` : ""}${pesan ? `: ${pesan}` : ""}): key dikenali, tetapi akun tidak boleh memakai model ${p.model}. Periksa ${rincian} di ${penyedia}.`,
         );
       }
       if (status === 429) {

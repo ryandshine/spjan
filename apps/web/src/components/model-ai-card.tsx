@@ -63,15 +63,15 @@ function FormModelAi({ awal }: { awal: ModelAiDto }) {
   return (
     <form onSubmit={kirim} className="grid gap-4">
       {galat ? <Alert variant="destructive">{galat}</Alert> : null}
-      <Field label="Alamat layanan model" hint="Kosongkan untuk memakai bawaan server. Alamat berakhiran /v1 memakai format OpenAI (Qwen); selain itu Ollama." htmlFor="llmUrl">
+      <Field label="Alamat layanan model" hint="Kosongkan untuk memakai bawaan server. Alamat berakhiran /v1 memakai format OpenAI (OpenRouter/Qwen); selain itu Ollama." htmlFor="llmUrl">
         <Input id="llmUrl" value={url} onChange={(e) => setUrl(e.target.value)} placeholder={awal.bawaanUrl} />
       </Field>
       <div className="grid items-start gap-4 sm:grid-cols-2">
         <Field label="Model teks" htmlFor="modelTeks">
-          <Input id="modelTeks" value={teks} onChange={(e) => setTeks(e.target.value)} placeholder="mis. qwen-plus" />
+          <Input id="modelTeks" value={teks} onChange={(e) => setTeks(e.target.value)} placeholder="mis. qwen/qwen-plus" />
         </Field>
         <Field label="Model gambar" htmlFor="modelGambar" hint="Harus mendukung gambar (vision).">
-          <Input id="modelGambar" value={gambar} onChange={(e) => setGambar(e.target.value)} placeholder="mis. qwen3-vl-plus" />
+          <Input id="modelGambar" value={gambar} onChange={(e) => setGambar(e.target.value)} placeholder="mis. qwen/qwen3-vl-235b-a22b-instruct" />
         </Field>
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -98,7 +98,7 @@ export function ModelAiCard() {
     <Card className="max-w-4xl">
       <CardHeader>
         <CardTitle>Model pembaca dokumen</CardTitle>
-        <CardDescription>Dokumen yang dibaca dikirim ke layanan model (Qwen di Alibaba Cloud Singapura, atau ollama.com untuk model cloud Ollama).</CardDescription>
+        <CardDescription>Dokumen yang dibaca dikirim ke OpenRouter lalu ke penyedia model yang dipilih, atau ke Ollama.</CardDescription>
       </CardHeader>
       <CardContent>
         {data.isError ? <Alert variant="destructive">{pesanGalat(data.error)}</Alert> : null}

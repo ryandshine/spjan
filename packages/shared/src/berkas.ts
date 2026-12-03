@@ -101,7 +101,7 @@ export const ModelAiPayloadSchema = z.object({
 export type ModelAiPayload = z.infer<typeof ModelAiPayloadSchema>;
 
 export interface ModelAiDto extends ModelAiPayload {
-  /** URL yang dipakai bila `llmUrl` null (dari env: Qwen bila ada API key, selain itu OLLAMA_URL). */
+  /** URL yang dipakai bila `llmUrl` null (dari env: OpenRouter bila ada OPENROUTER_API_KEY, lalu Qwen bila ada QWEN_API_KEY, selain itu OLLAMA_URL). */
   bawaanUrl: string;
 }
 

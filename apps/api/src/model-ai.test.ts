@@ -3,6 +3,7 @@ import sharp from "sharp";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { AiGalat } from "./ai/klien.js";
+import { pilihLlmUrlBawaan } from "./config.js";
 import { closePool, pool } from "./db.js";
 import { bersihkanData, klienPalsu, loginCookie, siapkanApp } from "./test-support/helpers.js";
 
@@ -40,6 +41,17 @@ describe("model AI", () => {
       modelGambar: null,
       bawaanUrl: "http://172.17.0.1:11434",
     });
+  });
+
+  it("LLM_URL_BAWAAN: OpenRouter bila OPENROUTER_API_KEY ada, lalu Qwen bila QWEN_API_KEY ada, selain itu Ollama", () => {
+    const base = {
+      OPENROUTER_URL: "https://openrouter.ai/api/v1",
+      QWEN_URL: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+      OLLAMA_URL: "http://172.17.0.1:11434",
+    };
+    expect(pilihLlmUrlBawaan({ ...base, OPENROUTER_API_KEY: "sk-or-1", QWEN_API_KEY: "sk-q-1" })).toBe(base.OPENROUTER_URL);
+    expect(pilihLlmUrlBawaan({ ...base, OPENROUTER_API_KEY: undefined, QWEN_API_KEY: "sk-q-1" })).toBe(base.QWEN_URL);
+    expect(pilihLlmUrlBawaan({ ...base, OPENROUTER_API_KEY: undefined, QWEN_API_KEY: undefined })).toBe(base.OLLAMA_URL);
   });
 
   it("PUT menyimpan, GET membaca kembali; nilai tidak valid ditolak 400", async () => {

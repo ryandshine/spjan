@@ -1,7 +1,17 @@
 # Status SPJAN
 
 Catatan hidup untuk melanjutkan pekerjaan tanpa mengulang berpikir. Diperbarui di akhir setiap pekerjaan bermakna.
-Terakhir diperbarui: 2026-11-25 (format SPJ APBN/FOLU).
+Terakhir diperbarui: 2026-12-03 (penyedia AI bawaan ke OpenRouter).
+
+## Penyedia AI bawaan ke OpenRouter (2026-12-03, belum di-commit)
+
+- Perubahan: penyedia AI bawaan diganti dari Qwen DashScope (Alibaba Model Studio) ke portal OpenRouter (`https://openrouter.ai/api/v1`, format OpenAI-compatible); Qwen tetap didukung untuk kompatibilitas lama dan Ollama tetap menjadi cadangan bila tidak ada API key.
+- Env baru (`apps/api/src/config.ts`, `docker-compose.dokploy.yml`): `OPENROUTER_API_KEY` (string kosong diperlakukan `undefined`) dan `OPENROUTER_URL` (bawaan `https://openrouter.ai/api/v1`). Prioritas `LLM_URL_BAWAAN`: `OPENROUTER_URL` bila `OPENROUTER_API_KEY` ada → `QWEN_URL` bila `QWEN_API_KEY`/`DASHSCOPE_API_KEY` ada → `OLLAMA_URL`.
+- Klien AI (`ai/pilih.ts`, `ai/openai.ts`): memilih API key sesuai `baseUrl` (`openrouter.ai` memakai `OPENROUTER_API_KEY`, selain itu key Qwen), mengirim header `HTTP-Referer` (`FRONTEND_ORIGIN`) dan `X-Title: SPJAN` saat ke OpenRouter, membedakan pesan galat 401/403/"belum diatur" antara OpenRouter dan Qwen/Model Studio, menambahkan penanganan 402 (saldo kredit OpenRouter habis), dan tetap menyamarkan key (termasuk pola `sk-or-...`).
+- Migrasi `1791126000037_model_ai_openrouter.sql`: mengganti model bawaan hanya bila masih nilai Qwen lama (`model_teks`: `qwen-plus` → `qwen/qwen-plus`; `model_gambar`: `qwen3-vl-plus` → `qwen/qwen3-vl-235b-a22b-instruct`). Keduanya terverifikasi di `/api/v1/models` OpenRouter mendukung `response_format` dan (untuk model gambar) input gambar.
+- Antarmuka & dokumentasi: `apps/web/src/components/model-ai-card.tsx` (hint, placeholder, deskripsi) dan `docs/deploy.md` diperbarui.
+- Risiko deploy: migrasi `1791126000037` mengganti nama model ke format OpenRouter tanpa melihat key yang ada. Bila produksi hanya punya `QWEN_API_KEY`, pembacaan dokumen gagal; isi `OPENROUTER_API_KEY` di Dokploy sebelum deploy.
+- Risiko: isi dokumen yang diekstrak/diuji dikirim ke OpenRouter lalu diteruskan ke penyedia model hilir yang dipilih (atau ke Ollama jika dipakai sebagai cadangan).
 
 ## Format SPJ APBN dan FOLU (2026-11-25)
 

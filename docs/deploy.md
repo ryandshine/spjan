@@ -70,8 +70,10 @@ melayani langsung dan TIDAK boleh memakai `redirect-to-https`, kalau tidak terja
   BUKAN bagian dari database; cadangkan terpisah, mis.:
   `docker run --rm -v <proyek>_spjan-berkas:/d -v "$PWD":/b alpine tar czf /b/spjan-berkas.tgz -C /d .`
   (nama volume sebenarnya: `docker volume ls | grep spjan-berkas`).
-- Bila `QWEN_API_KEY` diisi di environment Dokploy, model dibaca lewat Qwen (Alibaba Model Studio Singapura, `QWEN_URL`); isi dokumen dikirim ke Alibaba Cloud. Tanpa key, dipakai Ollama di bawah.
-- Model dibaca lewat Ollama di host (`OLLAMA_URL`, bawaan `http://172.17.0.1:11434`). Nama model diatur di aplikasi:
+- Bila `OPENROUTER_API_KEY` diisi di environment Dokploy, model dibaca lewat OpenRouter (`OPENROUTER_URL`, bawaan `https://openrouter.ai/api/v1`); isi dokumen dikirim ke OpenRouter lalu ke penyedia model hilir yang dipilih.
+- Urutan deploy: isi `OPENROUTER_API_KEY` di Dokploy sebelum deploy versi dengan migrasi `1791126000037`. Migrasi itu mengganti nama model ke format OpenRouter (`qwen/...`), yang tidak dikenali DashScope; tanpa key OpenRouter, pembacaan dokumen gagal sampai key diisi atau nama model dikembalikan di Pengaturan > Model AI.
+- Bila `OPENROUTER_API_KEY` kosong dan `QWEN_API_KEY` (atau `DASHSCOPE_API_KEY`) diisi, dipakai Qwen (Alibaba Model Studio Singapura, `QWEN_URL`) sebagai kompatibilitas lama; isi dokumen dikirim ke Alibaba Cloud.
+- Tanpa kedua key tersebut, dipakai Ollama di host (`OLLAMA_URL`, bawaan `http://172.17.0.1:11434`). Nama model diatur di aplikasi:
   Pengaturan > Model AI (tombol "Uji model"). Model cloud dapat dipensiunkan tanpa pemberitahuan (HTTP 410), ganti di sana.
-- Isi dokumen yang dibaca model dikirim ke ollama.com (model cloud). Log worker ekstraksi hanya mencatat id berkas, model, status, kode galat, durasi (tanpa isi dokumen atau pesan galat).
+- Log worker ekstraksi hanya mencatat id berkas, model, status, kode galat, durasi (tanpa isi dokumen atau pesan galat).
 - Image API memasang `poppler-utils`; tanpa itu PDF tidak terbaca.

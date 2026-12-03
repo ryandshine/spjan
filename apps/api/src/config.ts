@@ -19,19 +19,34 @@ const envSchema = z.object({
   STARTUP_DB_RETRY_DELAY_MS: z.coerce.number().int().min(100).default(3000),
   BERKAS_DIR: z.string().min(1).default("./data/berkas"),
   OLLAMA_URL: z.string().min(1).default("http://172.17.0.1:11434"),
-  // Qwen lewat Alibaba Model Studio (DashScope) region Singapura, format OpenAI-compatible.
+  // Portal OpenRouter (bawaan utama bila OPENROUTER_API_KEY diisi), format OpenAI-compatible.
+  OPENROUTER_URL: z.string().min(1).default("https://openrouter.ai/api/v1"),
+  OPENROUTER_API_KEY: z.preprocess(kosongJadiUndefined, z.string().trim().min(1).optional()),
+  // Qwen lewat Alibaba Model Studio (DashScope) region Singapura, format OpenAI-compatible (kompatibilitas lama).
   QWEN_URL: z.string().min(1).default("https://dashscope-intl.aliyuncs.com/compatible-mode/v1"),
   QWEN_API_KEY: z.preprocess(kosongJadiUndefined, z.string().trim().min(1).optional()),
   DASHSCOPE_API_KEY: z.preprocess(kosongJadiUndefined, z.string().trim().min(1).optional()),
 });
 
+export function pilihLlmUrlBawaan(e: {
+  OPENROUTER_API_KEY?: string;
+  OPENROUTER_URL: string;
+  QWEN_API_KEY?: string;
+  QWEN_URL: string;
+  OLLAMA_URL: string;
+}): string {
+  if (e.OPENROUTER_API_KEY) return e.OPENROUTER_URL;
+  if (e.QWEN_API_KEY) return e.QWEN_URL;
+  return e.OLLAMA_URL;
+}
+
 const env = envSchema.parse(process.env);
 export const config = {
   ...env,
   QWEN_API_KEY: env.QWEN_API_KEY ?? env.DASHSCOPE_API_KEY,
-  /** Alamat model bila Pengaturan tidak mengisinya: Qwen bila ada API key, selain itu Ollama. */
+  /** Alamat model bila Pengaturan tidak mengisinya: OpenRouter bila ada OPENROUTER_API_KEY, lalu Qwen bila ada QWEN_API_KEY, selain itu Ollama. */
   get LLM_URL_BAWAAN(): string {
-    return this.QWEN_API_KEY ? env.QWEN_URL : env.OLLAMA_URL;
+    return pilihLlmUrlBawaan(this);
   },
 };
 export type Config = typeof config;

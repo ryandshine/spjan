@@ -127,13 +127,96 @@ describe("klien OpenAI-compatible (Qwen)", () => {
       expect(galat.message).not.toContain("<html>");
     });
 
-    it("tidak pernah membocorkan key yang dikirim, walau layanan menggemakannya", async () => {
+    it("tidak pernah membocorkan key yang dikirim, walau layanan menggemakannya (termasuk sk-or-...)", async () => {
       const galat = await tolak(
         401,
-        JSON.stringify({ error: { code: "invalid_api_key", message: `Incorrect API key provided: ${KUNCI}. Also sk-abc123***xyz.` } }),
+        JSON.stringify({ error: { code: "invalid_api_key", message: `Incorrect API key provided: ${KUNCI}. Also sk-abc123***xyz and sk-or-v1-rahasia999.` } }),
       );
       expect(galat.message).not.toContain(KUNCI);
       expect(galat.message).not.toContain("sk-abc123");
+      expect(galat.message).not.toContain("sk-or-v1-rahasia999");
+    });
+  });
+
+  describe("OpenRouter: pemilihan key, header, dan pesan galat 401/402/403", () => {
+    it("memilih OPENROUTER_API_KEY untuk URL openrouter.ai, mengirim header HTTP-Referer & X-Title, dan tidak mengirim enable_thinking", async () => {
+      let diterima: { auth?: string; referer?: string; title?: string; body?: Record<string, unknown> } = {};
+      const baseUrl = await mulai((req, res) => {
+        let body = "";
+        req.on("data", (c) => (body += c));
+        req.on("end", () => {
+          diterima = {
+            auth: req.headers.authorization,
+            referer: req.headers["http-referer"] as string | undefined,
+            title: req.headers["x-title"] as string | undefined,
+            body: JSON.parse(body),
+          };
+          res.end(JSON.stringify({ choices: [{ message: { content: "ok" } }] }));
+        });
+      });
+      const klien = buatKlienOpenAi({
+        openRouterApiKey: "sk-or-v1-test",
+        qwenApiKey: "sk-qwen-test",
+        referer: "https://spjan.ditpps.com",
+        judulAplikasi: "SPJAN",
+      });
+      await klien.chat({ baseUrl: `${baseUrl}/openrouter.ai/api/v1`, model: "qwen/qwen-plus", prompt: "p" });
+      expect(diterima.auth).toBe("Bearer sk-or-v1-test");
+      expect(diterima.referer).toBe("https://spjan.ditpps.com");
+      expect(diterima.title).toBe("SPJAN");
+      expect(diterima.body).not.toHaveProperty("enable_thinking");
+
+      await klien.chat({ baseUrl: `${baseUrl}/v1`, model: "qwen-plus", prompt: "p" });
+      expect(diterima.auth).toBe("Bearer sk-qwen-test");
+      expect(diterima.referer).toBeUndefined();
+      expect(diterima.title).toBeUndefined();
+    });
+
+    it("key OpenRouter kosong menyebut OPENROUTER_API_KEY", async () => {
+      await expect(
+        buatKlienOpenAi({ qwenApiKey: "sk-qwen-saja" }).chat({
+          baseUrl: "https://openrouter.ai/api/v1",
+          model: "qwen/qwen-plus",
+          prompt: "p",
+        }),
+      ).rejects.toMatchObject({
+        kode: "KUNCI_DITOLAK",
+        message: expect.stringContaining("OPENROUTER_API_KEY"),
+      });
+    });
+
+    it("401, 402, dan 403 OpenRouter memberi pesan yang sesuai", async () => {
+      const tolakOr = async (status: number, body: string) => {
+        const baseUrl = await mulai((_req, res) => {
+          res.statusCode = status;
+          res.setHeader("content-type", "application/json");
+          res.end(body);
+        });
+        const klien = buatKlienOpenAi({ openRouterApiKey: "sk-or-v1-rahasia" });
+        const galat = await klien
+          .chat({ baseUrl: `${baseUrl}/openrouter.ai/api/v1`, model: "qwen/qwen-plus", prompt: "p" })
+          .catch((e: unknown) => e);
+        expect(galat).toBeInstanceOf(AiGalat);
+        await new Promise<void>((ok) => server?.close(() => ok()));
+        server = null;
+        return galat as AiGalat;
+      };
+
+      const g401 = await tolakOr(401, JSON.stringify({ error: { code: 401, message: "No auth credentials found" } }));
+      expect(g401.kode).toBe("KUNCI_DITOLAK");
+      expect(g401.message).toContain("OPENROUTER_API_KEY");
+      expect(g401.message).not.toContain("QWEN_API_KEY");
+
+      const g402 = await tolakOr(402, JSON.stringify({ error: { message: "Insufficient credits" } }));
+      expect(g402.kode).toBe("KUNCI_DITOLAK");
+      expect(g402.message).toContain("402");
+      expect(g402.message).toContain("Saldo kredit OpenRouter habis");
+
+      const g403 = await tolakOr(403, JSON.stringify({ error: { message: "Key limit exceeded" } }));
+      expect(g403.kode).toBe("KUNCI_DITOLAK");
+      expect(g403.message).toContain("403");
+      expect(g403.message).toContain("OpenRouter");
+      expect(g403.message).not.toContain("Model Studio");
     });
   });
 
