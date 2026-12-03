@@ -1,7 +1,7 @@
 import { HasilEkstraksiStSchema, type HasilEkstraksiSt } from "@spjan/shared";
 
 import { AiGalat, type KlienAi, type KonfigurasiAi } from "../ai/klien.js";
-import { PETUNJUK_PERLU_DICEK, skemaJson, uraikanJsonAi } from "../ai/skema.js";
+import { PETUNJUK_PERLU_DICEK, ringkasGalatValidasi, skemaJson, uraikanJsonAi } from "../ai/skema.js";
 import type { IsiBerkas } from "./baca-berkas.js";
 
 export const SKEMA_EKSTRAKSI_ST = skemaJson(HasilEkstraksiStSchema);
@@ -43,6 +43,7 @@ export async function ekstrakSt(
   const promptDasar = pakaiGambar ? PROMPT_ST : `${PROMPT_ST}\n\nIsi Dokumen Surat Tugas:\n${isi.teks}`;
   const gambar = pakaiGambar ? isi.gambar.slice(0, 8) : undefined;
   let prompt = promptDasar;
+  let rinciTerakhir: string | undefined;
 
   for (let percobaan = 0; percobaan < 2; percobaan += 1) {
     const balasan = await klien.chat({
@@ -92,9 +93,10 @@ export async function ekstrakSt(
       const parsed = HasilEkstraksiStSchema.parse(raw);
       return { model, hasil: parsed };
     } catch (error) {
+      rinciTerakhir = ringkasGalatValidasi(error);
       const sebab = (error as Error).message.replace(/\s+/g, " ").slice(0, 200);
       prompt = `${promptDasar}\n\nJawaban sebelumnya tidak valid (${sebab}). Balas HANYA JSON sesuai skema.`;
     }
   }
-  throw new AiGalat("HASIL_TIDAK_VALID", "Model tidak mengembalikan data Surat Tugas yang valid.");
+  throw new AiGalat("HASIL_TIDAK_VALID", "Model tidak mengembalikan data Surat Tugas yang valid.", rinciTerakhir);
 }

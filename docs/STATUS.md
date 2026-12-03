@@ -1,7 +1,22 @@
 # Status SPJAN
 
 Catatan hidup untuk melanjutkan pekerjaan tanpa mengulang berpikir. Diperbarui di akhir setiap pekerjaan bermakna.
-Terakhir diperbarui: 2026-12-03 (naikkan batas pelaksana ST ke 100).
+Terakhir diperbarui: 2026-12-03 (simpan rincian galat validasi ekstraksi di database).
+
+## Rincian teknis galat ekstraksi di database (2026-12-03, belum di-commit)
+
+- **Masalah**: saat hasil model AI ditolak validasi (`HASIL_TIDAK_VALID`), sebab sebenarnya (isu Zod atau JSON tidak terurai) dibuang dan hanya pesan umum yang tersimpan di `ekstraksi.galat`.
+- **Perbaikan**:
+  - Migrasi `1791126000038_ekstraksi_galat_rinci.sql`: menambah kolom `ekstraksi.galat_rinci text null`.
+  - `AiGalat` (`apps/api/src/ai/klien.ts`): menambah properti opsional `readonly rinci?: string`.
+  - `ringkasGalatValidasi` (`apps/api/src/ai/skema.ts`): merangkum `ZodError` sebagai `<path>: <code> (<message>)` (maks. 10 isu, maks. 500 karakter; isu `custom` hanya `<path>: custom` tanpa `message` agar nilai input tidak pernah bocor), `SyntaxError` sebagai `"JSON tidak terurai"`, dan galat lain sebagai nama kelas/tipe saja.
+  - Semua ekstraktor (`st.ts`, `tiket.ts`, `hotel.ts`, `transport.ts`, `undangan.ts`, `klasifikasi.ts`): menyimpan ringkasan dari percobaan terakhir yang gagal dan meneruskannya sebagai `rinci` saat melempar `HASIL_TIDAK_VALID` (pesan pengguna dan prompt coba ulang tetap).
+  - `worker.ts`: menyimpan `galat_rinci` saat gagal/antre ulang dan mengosongkannya saat selesai. Rincian tidak ikut ke log konsol dan tidak diekspos ke API berkas.
+  - `ai/openai.ts` & `ai/ollama.ts` (respons 200 tidak terbaca): mengisi `rinci` dengan sebab teknis aman (`badan respons bukan JSON`, `choices kosong`, `error=<code>` tanpa `message`, `content bertipe <tipe>` beserta `finish_reason`/`done_reason` bila ada) tanpa membocorkan pesan penyedia atau isi jawaban.
+  - `ai/openai.ts` & `ai/ollama.ts` (jawaban terpotong): bila `finish_reason === "length"` (OpenAI) atau `done_reason === "length"` (Ollama) pada permintaan berskema JSON, klien mencatat pemakaian token serta log `[ai]` lalu melempar `AiGalat("HASIL_TIDAK_VALID", "Jawaban model terpotong karena terlalu panjang.", ...)` sebelum ekstraktor mencoba ulang; `HASIL_TIDAK_VALID` tidak diulang worker dan dipetakan ke 422 di rute `ekstrak-undangan`.
+- **Pemeriksaan privasi skema `@spjan/shared`**: skema ekstraksi (`st-ekstraksi.ts`, `hotel-ekstraksi.ts`, `transport-ekstraksi.ts`, `undangan-ekstraksi.ts`, `berkas.ts`, `perlu-dicek.ts`) tidak memakai `.refine`/`.superRefine` dan hanya memiliki pesan statis (`"Format YYYY-MM-DD"`). Sebagai pengaman tambahan, isu `custom` selalu membuang `message`.
+- **Cara membaca rincian di database**:
+  `select berkas_id, kode_galat, galat_rinci from ekstraksi where status = 'gagal' order by id desc limit 20;`
 
 ## Batas jumlah pelaksana ST dinaikkan ke 100 (2026-12-03, belum di-commit)
 

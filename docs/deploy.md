@@ -76,4 +76,6 @@ melayani langsung dan TIDAK boleh memakai `redirect-to-https`, kalau tidak terja
 - Tanpa kedua key tersebut, dipakai Ollama di host (`OLLAMA_URL`, bawaan `http://172.17.0.1:11434`). Nama model diatur di aplikasi:
   Pengaturan > Model AI (tombol "Uji model"). Model cloud dapat dipensiunkan tanpa pemberitahuan (HTTP 410), ganti di sana.
 - Log worker ekstraksi hanya mencatat id berkas, model, status, kode galat, durasi (tanpa isi dokumen atau pesan galat).
+- Rincian teknis penyebab kegagalan validasi disimpan di kolom database `ekstraksi.galat_rinci` (tidak dikirim ke API publik atau log konsol). Untuk memeriksanya lewat psql:
+  `select berkas_id, kode_galat, galat_rinci from ekstraksi where status = 'gagal' order by id desc limit 20;`
 - Image API memasang `poppler-utils`; tanpa itu PDF tidak terbaca.

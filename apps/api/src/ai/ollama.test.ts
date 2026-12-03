@@ -1,8 +1,8 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { AiGalat } from "./klien.js";
+import { AiGalat, pemakaianKosong } from "./klien.js";
 import { klienOllama } from "./ollama.js";
 
 let server: http.Server | null = null;
@@ -86,7 +86,10 @@ describe("klienOllama", () => {
 
   it("balasan tanpa message.content menjadi HASIL_TIDAK_VALID", async () => {
     const baseUrl = await mulai((_req, res) => res.end(JSON.stringify({ lain: 1 })));
-    expect(await klienOllama.chat({ baseUrl, model: "m", prompt: "p" }).catch((e) => e)).toMatchObject({ kode: "HASIL_TIDAK_VALID" });
+    expect(await klienOllama.chat({ baseUrl, model: "m", prompt: "p" }).catch((e) => e)).toMatchObject({
+      kode: "HASIL_TIDAK_VALID",
+      rinci: "content bertipe undefined",
+    });
   });
   it("maksToken dikirim sebagai num_predict; tanpa maksToken kunci itu tidak ada", async () => {
     const diterima: Record<string, { options?: Record<string, unknown> }> = {};
@@ -103,5 +106,43 @@ describe("klienOllama", () => {
     await klienOllama.chat({ baseUrl, model: "m", prompt: "tanpa" });
     expect(diterima["dengan"]?.options).toEqual({ temperature: 0, num_predict: 512 });
     expect(diterima["tanpa"]?.options).toEqual({ temperature: 0 });
+  });
+
+  it("done_reason length dengan skema melempar AiGalat terpotong setelah mencatat pemakaian dan log [ai]; tanpa skema mengembalikan isi", async () => {
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    try {
+      const skema = { type: "object", properties: { nomor: { type: "string" } } };
+      const baseUrl = await mulai((_req, res) =>
+        res.end(
+          JSON.stringify({
+            message: { content: '{"nomor":"ST.1' },
+            prompt_eval_count: 85,
+            eval_count: 2048,
+            done_reason: "length",
+          }),
+        ),
+      );
+      const pemakaian = pemakaianKosong();
+      const galat = (await klienOllama
+        .chat({ baseUrl, model: "m", prompt: "p", skema, maksToken: 2048, pemakaian })
+        .catch((e) => e)) as AiGalat;
+
+      expect(galat).toBeInstanceOf(AiGalat);
+      expect(galat).toMatchObject({
+        kode: "HASIL_TIDAK_VALID",
+        message: "Jawaban model terpotong karena terlalu panjang.",
+        rinci: "done_reason=length; maksToken=2048; token_keluar=2048",
+      });
+      expect(pemakaian).toEqual({ panggilan: 1, tokenMasuk: 85, tokenKeluar: 2048, model: "m" });
+      const logBaris = logSpy.mock.calls.flat().join(" ");
+      expect(logBaris).toContain("[ai]");
+      expect(logBaris).toContain("token_keluar=2048");
+      expect(logBaris).toContain("henti=length");
+
+      const tanpaSkema = await klienOllama.chat({ baseUrl, model: "m", prompt: "p" });
+      expect(tanpaSkema).toBe('{"nomor":"ST.1');
+    } finally {
+      logSpy.mockRestore();
+    }
   });
 });

@@ -1,7 +1,7 @@
 import { gabungPerluDicek, HasilEkstraksiTransportSchema, type HasilEkstraksiTransport } from "@spjan/shared";
 
 import { AiGalat, type KlienAi, type KonfigurasiAi } from "../ai/klien.js";
-import { PETUNJUK_PERLU_DICEK, skemaJson, uraikanJsonAi } from "../ai/skema.js";
+import { PETUNJUK_PERLU_DICEK, ringkasGalatValidasi, skemaJson, uraikanJsonAi } from "../ai/skema.js";
 import type { IsiBerkas } from "./baca-berkas.js";
 
 export const SKEMA_EKSTRAKSI_TRANSPORT = skemaJson(HasilEkstraksiTransportSchema);
@@ -109,6 +109,7 @@ export async function ekstrakTransport(
   const gambar = pakaiGambar ? isi.gambar : undefined;
   const promptDasar = pakaiGambar ? PROMPT_TRANSPORT : `${PROMPT_TRANSPORT}\n\nIsi Dokumen Transportasi:\n${isi.teks}`;
   let prompt = promptDasar;
+  let rinciTerakhir: string | undefined;
 
   for (let percobaan = 0; percobaan < 2; percobaan += 1) {
     const balasan = await klien.chat({
@@ -124,9 +125,10 @@ export async function ekstrakTransport(
       const parsed = HasilEkstraksiTransportSchema.parse(normalisasiHasilTransport(raw));
       return { model, hasil: parsed };
     } catch (error) {
+      rinciTerakhir = ringkasGalatValidasi(error);
       const sebab = (error as Error).message.replace(/\s+/g, " ").slice(0, 200);
       prompt = `${promptDasar}\n\nJawaban sebelumnya tidak valid (${sebab}). Balas HANYA JSON sesuai skema.`;
     }
   }
-  throw new AiGalat("HASIL_TIDAK_VALID", "Model tidak mengembalikan data transportasi yang valid.");
+  throw new AiGalat("HASIL_TIDAK_VALID", "Model tidak mengembalikan data transportasi yang valid.", rinciTerakhir);
 }

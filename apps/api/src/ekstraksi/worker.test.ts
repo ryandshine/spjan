@@ -7,7 +7,7 @@ import { AiGalat } from "../ai/klien.js";
 import { FileBerkasStore } from "../berkas/store.js";
 import { closePool, pool } from "../db.js";
 import { saveModelAi } from "../repositories/model-ai.js";
-import { tambahBerkas } from "../repositories/berkas.js";
+import { getBerkas, tambahBerkas } from "../repositories/berkas.js";
 import { bersihkanData, klienPalsu, pdfSederhana, pngUnik } from "../test-support/helpers.js";
 import { bikinWorker } from "./worker.js";
 
@@ -319,5 +319,60 @@ describe("worker ekstraksi", () => {
     const klienBaru = klienPalsu(() => hotelDetail);
     await bikinWorker({ db: pool, store, klien: klienBaru, paralel: 1 }).jalankanSekali();
     expect(klienBaru.panggilan).toHaveLength(1);
+  });
+
+  it("menyimpan galat_rinci saat gagal validasi dan tidak membocorkannya ke log atau API berkas", async () => {
+    const spies = [vi.spyOn(console, "log"), vi.spyOn(console, "warn"), vi.spyOn(console, "error")];
+    for (const s of spies) s.mockImplementation(() => undefined);
+    const klien = klienPalsu((_p, ke) =>
+      ke === 1 ? hotel : '{"namaHotel":"Hotel Rahasia","checkIn":"12-09-2026","checkOut":"2026-09-13","jumlahMalam":1,"tarifPerMalam":100000,"totalBiaya":100000,"nomorInvoice":null,"tamu":"Budi"}',
+    );
+    const worker = bikinWorker({ db: pool, store, klien });
+    const berkas = await tambah(pngUnik(92));
+    await worker.jalankanSekali();
+
+    const e = await ekstraksiTerakhir(berkas.id);
+    expect(e).toMatchObject({
+      status: "gagal",
+      kode_galat: "HASIL_TIDAK_VALID",
+      galat: "Model tidak mengembalikan data invoice hotel yang valid.",
+    });
+    expect(e.galat_rinci).toContain("checkIn: invalid_format");
+    expect(e.galat_rinci).not.toContain("Hotel Rahasia");
+    expect(e.galat_rinci).not.toContain("12-09-2026");
+
+    const dto = await getBerkas(pool, berkas.id);
+    expect(dto?.ekstraksi).not.toHaveProperty("galatRinci");
+    expect(dto?.ekstraksi).not.toHaveProperty("galat_rinci");
+
+    const logTeks = spies.flatMap((s) => s.mock.calls).flat().map(String).join("\n");
+    expect(logTeks).not.toContain("checkIn");
+    expect(logTeks).not.toContain("invalid_format");
+  });
+
+  it("mengosongkan galat_rinci saat pekerjaan selesai setelah sebelumnya gagal atau antre ulang", async () => {
+    let ke = 0;
+    const klien = klienPalsu(() => {
+      ke += 1;
+      if (ke === 1) throw new AiGalat("WAKTU_HABIS", "lama", "rincian percobaan pertama");
+      return ke === 2 ? hotel : hotelDetail;
+    });
+    const worker = bikinWorker({ db: pool, store, klien, paralel: 1 });
+    const berkas = await tambah(pngUnik(93));
+
+    await worker.jalankanSekali();
+    expect(await ekstraksiTerakhir(berkas.id)).toMatchObject({
+      status: "antre",
+      kode_galat: "WAKTU_HABIS",
+      galat_rinci: "rincian percobaan pertama",
+    });
+
+    await worker.jalankanSekali();
+    expect(await ekstraksiTerakhir(berkas.id)).toMatchObject({
+      status: "selesai",
+      kode_galat: null,
+      galat: null,
+      galat_rinci: null,
+    });
   });
 });

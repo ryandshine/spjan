@@ -1,8 +1,8 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { AiGalat } from "./klien.js";
+import { AiGalat, pemakaianKosong } from "./klien.js";
 import { buatKlienOpenAi, mimeGambar } from "./openai.js";
 import { formatOpenAi } from "./pilih.js";
 
@@ -226,5 +226,105 @@ describe("klien OpenAI-compatible (Qwen)", () => {
     expect(formatOpenAi("http://172.17.0.1:11434")).toBe(false);
     expect(mimeGambar("iVBORw0")).toBe("image/png");
     expect(mimeGambar("/9j/4AAQ")).toBe("image/jpeg");
+  });
+
+  describe("respons 200 tidak valid atau terpotong", () => {
+    const panggil200 = async (body: string, ekstra: { skema?: object; maksToken?: number; pemakaian?: ReturnType<typeof pemakaianKosong> } = {}) => {
+      const baseUrl = await mulai((_req, res) => {
+        res.statusCode = 200;
+        res.setHeader("content-type", "application/json");
+        res.end(body);
+      });
+      const hasil = await buatKlienOpenAi("kunci-uji")
+        .chat({ baseUrl: `${baseUrl}/v1`, model: "qwen/qwen-plus", prompt: "p", ...ekstra })
+        .catch((e: unknown) => e);
+      await new Promise<void>((ok) => server?.close(() => ok()));
+      server = null;
+      return hasil;
+    };
+
+    it("200 bukan JSON, choices kosong, error ber-code, dan content null mengisi rinci tanpa membocorkan teks", async () => {
+      const gBukanJson = (await panggil200("<html>RAHASIA_DOKUMEN_502</html>")) as AiGalat;
+      expect(gBukanJson).toBeInstanceOf(AiGalat);
+      expect(gBukanJson).toMatchObject({
+        kode: "HASIL_TIDAK_VALID",
+        message: "Balasan model tidak dapat dibaca.",
+        rinci: "badan respons bukan JSON",
+      });
+      expect(gBukanJson.rinci).not.toContain("RAHASIA");
+
+      const gChoicesKosong = (await panggil200(JSON.stringify({ choices: [] }))) as AiGalat;
+      expect(gChoicesKosong).toMatchObject({
+        kode: "HASIL_TIDAK_VALID",
+        message: "Balasan model tidak dapat dibaca.",
+        rinci: "choices kosong",
+      });
+
+      const gObjError = (await panggil200(
+        JSON.stringify({ error: { code: "provider_error", message: "Pesan rahasia penyedia jangan bocor" } }),
+      )) as AiGalat;
+      expect(gObjError).toMatchObject({
+        kode: "HASIL_TIDAK_VALID",
+        message: "Balasan model tidak dapat dibaca.",
+        rinci: "error=provider_error",
+      });
+      expect(gObjError.rinci).not.toContain("rahasia");
+      expect(gObjError.message).not.toContain("rahasia");
+
+      const gNull = (await panggil200(
+        JSON.stringify({ choices: [{ message: { content: null }, finish_reason: "content_filter" }] }),
+      )) as AiGalat;
+      expect(gNull).toMatchObject({
+        kode: "HASIL_TIDAK_VALID",
+        message: "Balasan model tidak dapat dibaca.",
+        rinci: "content bertipe null; finish_reason=content_filter",
+      });
+    });
+
+    it("finish_reason length dengan skema melempar AiGalat terpotong setelah mencatat pemakaian dan log [ai]", async () => {
+      const logSpy = vi.spyOn(console, "log").mockImplementation(() => undefined);
+      try {
+        const pemakaian = pemakaianKosong();
+        const skema = { type: "object", properties: { nomor: { type: "string" } } };
+        const gDenganMaks = (await panggil200(
+          JSON.stringify({
+            choices: [{ message: { content: '{"nomor":"ST.1' }, finish_reason: "length" }],
+            usage: { prompt_tokens: 120, completion_tokens: 4096 },
+          }),
+          { skema, maksToken: 4096, pemakaian },
+        )) as AiGalat;
+
+        expect(gDenganMaks).toBeInstanceOf(AiGalat);
+        expect(gDenganMaks).toMatchObject({
+          kode: "HASIL_TIDAK_VALID",
+          message: "Jawaban model terpotong karena terlalu panjang.",
+          rinci: "finish_reason=length; maksToken=4096; token_keluar=4096",
+        });
+        expect(pemakaian).toEqual({ panggilan: 1, tokenMasuk: 120, tokenKeluar: 4096, model: "qwen/qwen-plus" });
+        const logBaris = logSpy.mock.calls.flat().join(" ");
+        expect(logBaris).toContain("[ai]");
+        expect(logBaris).toContain("token_keluar=4096");
+        expect(logBaris).toContain("henti=length");
+
+        const gBawaan = (await panggil200(
+          JSON.stringify({
+            choices: [{ message: { content: '{"nomor":"ST.2' }, finish_reason: "length" }],
+          }),
+          { skema },
+        )) as AiGalat;
+        expect(gBawaan.rinci).toBe("finish_reason=length; maksToken=bawaan; token_keluar=?");
+      } finally {
+        logSpy.mockRestore();
+      }
+    });
+
+    it("finish_reason length tanpa skema tetap mengembalikan isi", async () => {
+      const hasil = await panggil200(
+        JSON.stringify({
+          choices: [{ message: { content: "jawaban panjang terpotong" }, finish_reason: "length" }],
+        }),
+      );
+      expect(hasil).toBe("jawaban panjang terpotong");
+    });
   });
 });

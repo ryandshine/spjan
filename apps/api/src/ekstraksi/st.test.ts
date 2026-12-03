@@ -1,5 +1,6 @@
+import { MAKS_PELAKSANA } from "@spjan/shared";
 import { describe, expect, it } from "vitest";
-import type { KonfigurasiAi } from "../ai/klien.js";
+import { AiGalat, type KonfigurasiAi } from "../ai/klien.js";
 import { klienPalsu } from "../test-support/helpers.js";
 import { ekstrakSt } from "./st.js";
 
@@ -117,6 +118,54 @@ describe("ekstrakSt", () => {
     expect(model).toBe("m-gambar");
     expect(hasil.nomor).toBe("ST.226/PPS/2026");
     expect(klien.panggilan[0]?.gambar).toHaveLength(2);
+  });
+
+  it("melempar HASIL_TIDAK_VALID dengan rinci path yang salah jika skema dilanggar dua kali", async () => {
+    const stTanggalSalah = JSON.stringify({
+      nomor: "ST.226/PPS/2026",
+      tanggal: "2026-09-08",
+      kegiatan: "Koordinasi",
+      pelaksana: [
+        {
+          nama: "Gunadi Firdaus",
+          nip: null,
+          jabatan: "Kasubdit",
+          etape: [{ tujuan: "Bali", tanggalBerangkat: "10-09-2026", tanggalKembali: "2026-09-11" }],
+        },
+      ],
+    });
+    const klien = klienPalsu(() => stTanggalSalah);
+    const err = await ekstrakSt(klien, konf, { teks: "SURAT TUGAS RAHASIA...", gambar: [] }).catch((e) => e);
+    expect(err).toBeInstanceOf(AiGalat);
+    expect(err).toMatchObject({
+      kode: "HASIL_TIDAK_VALID",
+      message: "Model tidak mengembalikan data Surat Tugas yang valid.",
+    });
+    expect((err as AiGalat).rinci).toContain("pelaksana.0.etape.0.tanggalBerangkat");
+    expect((err as AiGalat).rinci).toContain("invalid_format");
+    expect((err as AiGalat).rinci).not.toContain("10-09-2026");
+    expect((err as AiGalat).rinci).not.toContain("Gunadi Firdaus");
+    expect(klien.panggilan).toHaveLength(2);
+  });
+
+  it("melempar HASIL_TIDAK_VALID dengan rinci too_big bila jumlah pelaksana melampaui MAKS_PELAKSANA", async () => {
+    const stBerlebih = JSON.stringify({
+      nomor: "ST.999/PPS/2026",
+      tanggal: "2026-12-03",
+      kegiatan: "Rapat",
+      pelaksana: Array.from({ length: MAKS_PELAKSANA + 1 }, (_, i) => ({
+        nama: `Pelaksana ${i + 1}`,
+        nip: null,
+        jabatan: "Staf",
+        etape: [{ tujuan: "Bali", tanggalBerangkat: "2026-12-05", tanggalKembali: "2026-12-07" }],
+      })),
+    });
+    const klien = klienPalsu(() => stBerlebih);
+    const err = await ekstrakSt(klien, konf, { teks: "SURAT TUGAS...", gambar: [] }).catch((e) => e);
+    expect(err).toBeInstanceOf(AiGalat);
+    expect(err).toMatchObject({ kode: "HASIL_TIDAK_VALID" });
+    expect((err as AiGalat).rinci).toContain("pelaksana: too_big");
+    expect((err as AiGalat).rinci).not.toContain("Pelaksana 1");
   });
 
   it("ekstraksi ST dengan 32 pelaksana berhasil dalam satu panggilan", async () => {

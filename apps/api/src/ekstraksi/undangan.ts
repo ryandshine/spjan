@@ -1,7 +1,7 @@
 import { HasilEkstraksiUndanganSchema, type HasilEkstraksiUndangan } from "@spjan/shared";
 
 import { AiGalat, type KlienAi, type KonfigurasiAi } from "../ai/klien.js";
-import { PETUNJUK_PERLU_DICEK, skemaJson, uraikanJsonAi } from "../ai/skema.js";
+import { PETUNJUK_PERLU_DICEK, ringkasGalatValidasi, skemaJson, uraikanJsonAi } from "../ai/skema.js";
 import type { IsiBerkas } from "./baca-berkas.js";
 
 export const SKEMA_EKSTRAKSI_UNDANGAN = skemaJson(HasilEkstraksiUndanganSchema);
@@ -39,15 +39,17 @@ export async function ekstrakUndangan(
   const gambar = pakaiGambar ? [isi.gambar[0]!] : undefined;
   const promptDasar = pakaiGambar ? PROMPT_UNDANGAN : `${PROMPT_UNDANGAN}\n\nIsi Surat Undangan:\n${isi.teks}`;
   let prompt = promptDasar;
+  let rinciTerakhir: string | undefined;
 
   for (let percobaan = 0; percobaan < 2; percobaan += 1) {
     const balasan = await klien.chat({ baseUrl: konf.llmUrl, model, prompt, gambar, skema: SKEMA_EKSTRAKSI_UNDANGAN, maksToken: 4096 });
     try {
       return { model, hasil: HasilEkstraksiUndanganSchema.parse(uraikanJsonAi(balasan)) };
     } catch (error) {
+      rinciTerakhir = ringkasGalatValidasi(error);
       const sebab = (error as Error).message.replace(/\s+/g, " ").slice(0, 200);
       prompt = `${promptDasar}\n\nJawaban sebelumnya tidak valid (${sebab}). Balas HANYA JSON sesuai skema.`;
     }
   }
-  throw new AiGalat("HASIL_TIDAK_VALID", "Model tidak mengembalikan data undangan yang valid.");
+  throw new AiGalat("HASIL_TIDAK_VALID", "Model tidak mengembalikan data undangan yang valid.", rinciTerakhir);
 }

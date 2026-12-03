@@ -128,7 +128,7 @@ export function bikinWorker(opsi: WorkerOpsi) {
         try {
           await client.query("begin");
           await client.query(
-            `update ekstraksi set status = 'selesai', model = $2, hasil = $3, kode_galat = null, galat = null, selesai_at = now()
+            `update ekstraksi set status = 'selesai', model = $2, hasil = $3, kode_galat = null, galat = null, galat_rinci = null, selesai_at = now()
               where id = $1`,
             [k.id, hasil.model, JSON.stringify(hasil.hasil)],
           );
@@ -142,7 +142,7 @@ export function bikinWorker(opsi: WorkerOpsi) {
         }
       } else {
         await db.query(
-          `update ekstraksi set status = 'selesai', model = $2, hasil = $3, kode_galat = null, galat = null, selesai_at = now()
+          `update ekstraksi set status = 'selesai', model = $2, hasil = $3, kode_galat = null, galat = null, galat_rinci = null, selesai_at = now()
             where id = $1`,
           [k.id, hasil.model, JSON.stringify(hasil.hasil)],
         );
@@ -156,10 +156,10 @@ export function bikinWorker(opsi: WorkerOpsi) {
       }
       const ulang = DAPAT_DIULANG.has(galat.kode) && k.percobaan < MAKS_PERCOBAAN;
       await db.query(
-        `update ekstraksi set status = $2::text, kode_galat = $3, galat = $4,
+        `update ekstraksi set status = $2::text, kode_galat = $3, galat = $4, galat_rinci = $5,
                 selesai_at = case when $2::text = 'gagal' then now() else null end
           where id = $1`,
-        [k.id, ulang ? "antre" : "gagal", galat.kode, galat.message],
+        [k.id, ulang ? "antre" : "gagal", galat.kode, galat.message, galat.rinci ?? null],
       );
       console.warn(`[ekstraksi] berkas=${k.berkasId} status=${ulang ? "antre" : "gagal"} kode=${galat.kode} durasi=${Date.now() - mulai}ms`);
     } finally {

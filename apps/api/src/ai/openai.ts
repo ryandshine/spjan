@@ -135,23 +135,56 @@ export function buatKlienOpenAi(opsiOrKey: string | undefined | OpsiKlienOpenAi)
       if (status < 200 || status >= 300) {
         throw new AiGalat("MODEL_TIDAK_TERSEDIA", `Layanan model menjawab ${status}: ${ringkas(teks)}`);
       }
+      let balasan: {
+        error?: { code?: unknown } | null;
+        choices?: { message?: { content?: unknown }; finish_reason?: unknown }[];
+        usage?: { prompt_tokens?: number; completion_tokens?: number };
+      };
       try {
-        const balasan = JSON.parse(teks) as {
-          choices?: { message?: { content?: unknown }; finish_reason?: string }[];
-          usage?: { prompt_tokens?: number; completion_tokens?: number };
-        };
-        catatPemakaian(p, balasan.usage?.prompt_tokens, balasan.usage?.completion_tokens);
-        const pilihan = balasan.choices?.[0];
-        const isi = pilihan?.message?.content;
-        if (typeof isi !== "string") throw new Error("tanpa isi");
-        // Hanya angka pemakaian yang dicatat, tidak pernah isi dokumen atau jawaban.
-        console.log(
-          `[ai] model=${p.model} gambar=${gambar.length} token_masuk=${balasan.usage?.prompt_tokens ?? "?"} token_keluar=${balasan.usage?.completion_tokens ?? "?"} henti=${pilihan?.finish_reason ?? "?"}`,
-        );
-        return isi;
+        balasan = JSON.parse(teks);
       } catch {
-        throw new AiGalat("HASIL_TIDAK_VALID", "Balasan model tidak dapat dibaca.");
+        throw new AiGalat("HASIL_TIDAK_VALID", "Balasan model tidak dapat dibaca.", "badan respons bukan JSON");
       }
+      if (!balasan || typeof balasan !== "object" || Array.isArray(balasan)) {
+        throw new AiGalat("HASIL_TIDAK_VALID", "Balasan model tidak dapat dibaca.", "badan respons bukan objek JSON");
+      }
+      if (balasan.error !== undefined && balasan.error !== null) {
+        const rawKode = typeof balasan.error === "object" ? (balasan.error as { code?: unknown }).code : undefined;
+        const kode =
+          (typeof rawKode === "string" && rawKode.trim()) || typeof rawKode === "number"
+            ? String(rawKode).split(apiKey).join("***").replace(/sk-[\w*.-]+/gi, "***").replace(/\s+/g, " ").trim().slice(0, 80)
+            : "?";
+        throw new AiGalat("HASIL_TIDAK_VALID", "Balasan model tidak dapat dibaca.", `error=${kode}`);
+      }
+      const tokenMasuk = typeof balasan.usage?.prompt_tokens === "number" ? balasan.usage.prompt_tokens : undefined;
+      const tokenKeluar = typeof balasan.usage?.completion_tokens === "number" ? balasan.usage.completion_tokens : undefined;
+      catatPemakaian(p, tokenMasuk, tokenKeluar);
+      if (!Array.isArray(balasan.choices) || balasan.choices.length === 0) {
+        throw new AiGalat("HASIL_TIDAK_VALID", "Balasan model tidak dapat dibaca.", "choices kosong");
+      }
+      const pilihan = balasan.choices[0];
+      const isi = pilihan?.message?.content;
+      const finishReason =
+        typeof pilihan?.finish_reason === "string" && pilihan.finish_reason.trim()
+          ? pilihan.finish_reason.replace(/\s+/g, " ").trim().slice(0, 40)
+          : undefined;
+      if (typeof isi !== "string") {
+        const tipe = isi === null ? "null" : typeof isi;
+        const rinci = finishReason ? `content bertipe ${tipe}; finish_reason=${finishReason}` : `content bertipe ${tipe}`;
+        throw new AiGalat("HASIL_TIDAK_VALID", "Balasan model tidak dapat dibaca.", rinci);
+      }
+      // Hanya angka pemakaian yang dicatat, tidak pernah isi dokumen atau jawaban.
+      console.log(
+        `[ai] model=${p.model} gambar=${gambar.length} token_masuk=${tokenMasuk ?? "?"} token_keluar=${tokenKeluar ?? "?"} henti=${finishReason ?? "?"}`,
+      );
+      if (p.skema && finishReason === "length") {
+        throw new AiGalat(
+          "HASIL_TIDAK_VALID",
+          "Jawaban model terpotong karena terlalu panjang.",
+          `finish_reason=length; maksToken=${p.maksToken ?? "bawaan"}; token_keluar=${tokenKeluar ?? "?"}`,
+        );
+      }
+      return isi;
     },
   };
 }

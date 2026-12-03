@@ -48,6 +48,7 @@ export class AiGalat extends Error {
   constructor(
     readonly kode: KodeGalatAi,
     message: string,
+    readonly rinci?: string,
   ) {
     super(message);
   }

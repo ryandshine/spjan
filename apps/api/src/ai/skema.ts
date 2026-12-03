@@ -1,4 +1,27 @@
-import { z } from "zod";
+import { ZodError, z } from "zod";
+
+/**
+ * Ringkas galat validasi atau penguraian JSON untuk disimpan di kolom diagnostik internal.
+ * Tidak menyertakan isi dokumen atau nilai input balasan model.
+ */
+export function ringkasGalatValidasi(error: unknown): string {
+  if (error instanceof ZodError) {
+    const bagian = error.issues.slice(0, 10).map((isu) => {
+      const path = isu.path.length > 0 ? isu.path.map(String).join(".") : "(root)";
+      if (isu.code === "custom") return `${path}: ${isu.code}`;
+      const pesan = isu.message.replace(/\s+/g, " ").trim();
+      return `${path}: ${isu.code} (${pesan})`;
+    });
+    return (bagian.join("; ") || "ZodError").slice(0, 500);
+  }
+  if (error instanceof SyntaxError) {
+    return "JSON tidak terurai";
+  }
+  if (error instanceof Error) {
+    return error.constructor?.name || error.name || "Error";
+  }
+  return typeof error;
+}
 
 /** JSON Schema untuk parameter `format` Ollama (tanpa kunci `$schema`). */
 export function skemaJson(skema: z.ZodType): object {

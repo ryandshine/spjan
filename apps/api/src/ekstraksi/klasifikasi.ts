@@ -1,7 +1,7 @@
 import { HasilKlasifikasiSchema, type HasilKlasifikasi } from "@spjan/shared";
 
 import { AiGalat, type KlienAi, type KonfigurasiAi } from "../ai/klien.js";
-import { skemaJson, uraikanJsonAi } from "../ai/skema.js";
+import { ringkasGalatValidasi, skemaJson, uraikanJsonAi } from "../ai/skema.js";
 import type { IsiBerkas } from "./baca-berkas.js";
 
 export const SKEMA_KLASIFIKASI = skemaJson(HasilKlasifikasiSchema);
@@ -27,6 +27,7 @@ export async function klasifikasiBerkas(
   }
   const dasar = isi.teks ? `${PROMPT}\n\nIsi dokumen:\n${isi.teks}` : PROMPT;
   let prompt = dasar;
+  let rinciTerakhir: string | undefined;
   for (let percobaan = 0; percobaan < 2; percobaan += 1) {
     const balasan = await klien.chat({
       baseUrl: konf.llmUrl,
@@ -40,9 +41,10 @@ export async function klasifikasiBerkas(
     try {
       return { model, hasil: HasilKlasifikasiSchema.parse(uraikanJsonAi(balasan)) };
     } catch (error) {
+      rinciTerakhir = ringkasGalatValidasi(error);
       const sebab = (error as Error).message.replace(/\s+/g, " ").slice(0, 200);
       prompt = `${dasar}\n\nJawaban sebelumnya tidak valid (${sebab}). Balas HANYA JSON sesuai skema.`;
     }
   }
-  throw new AiGalat("HASIL_TIDAK_VALID", "Model tidak mengembalikan hasil yang valid.");
+  throw new AiGalat("HASIL_TIDAK_VALID", "Model tidak mengembalikan hasil yang valid.", rinciTerakhir);
 }

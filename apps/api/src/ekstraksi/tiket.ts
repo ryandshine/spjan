@@ -1,7 +1,7 @@
 import { gabungPerluDicek, HasilEkstraksiTiketSchema, MAKS_PELAKSANA, type HasilEkstraksiTiket } from "@spjan/shared";
 
 import { AiGalat, type KlienAi, type KonfigurasiAi } from "../ai/klien.js";
-import { PETUNJUK_PERLU_DICEK, skemaJson, uraikanJsonAi } from "../ai/skema.js";
+import { PETUNJUK_PERLU_DICEK, ringkasGalatValidasi, skemaJson, uraikanJsonAi } from "../ai/skema.js";
 import type { IsiBerkas } from "./baca-berkas.js";
 
 export const SKEMA_EKSTRAKSI_TIKET = skemaJson(HasilEkstraksiTiketSchema);
@@ -209,6 +209,7 @@ export async function ekstrakTiket(
     daftarPelaksana.length > 0 ? `${PROMPT_TIKET}\n\nDaftar pelaksana surat tugas:\n${daftarPelaksana.map((n) => `- ${n}`).join("\n")}` : PROMPT_TIKET;
   const promptDasar = pakaiGambar ? promptTiket : `${promptTiket}\n\nIsi Dokumen Tiket:\n${isi.teks}`;
   let prompt = promptDasar;
+  let rinciTerakhir: string | undefined;
 
   for (let percobaan = 0; percobaan < 2; percobaan += 1) {
     const balasan = await klien.chat({
@@ -224,9 +225,10 @@ export async function ekstrakTiket(
       const parsed = HasilEkstraksiTiketSchema.parse(normalisasiHasilTiket(raw));
       return { model, hasil: parsed };
     } catch (error) {
+      rinciTerakhir = ringkasGalatValidasi(error);
       const sebab = (error as Error).message.replace(/\s+/g, " ").slice(0, 200);
       prompt = `${promptDasar}\n\nJawaban sebelumnya tidak valid (${sebab}). Balas HANYA JSON sesuai skema.`;
     }
   }
-  throw new AiGalat("HASIL_TIDAK_VALID", "Model tidak mengembalikan data tiket yang valid.");
+  throw new AiGalat("HASIL_TIDAK_VALID", "Model tidak mengembalikan data tiket yang valid.", rinciTerakhir);
 }
