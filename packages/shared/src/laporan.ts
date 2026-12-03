@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { DokSchema, dokDariBlok, dokKosong, dokPunyaIsi } from "./laporan-dokumen.js";
+import { MAKS_PELAKSANA } from "./schemas.js";
 
 const judulPendek = z.string().max(300);
 const teksPanjang = z.string().max(10_000);
@@ -22,7 +23,7 @@ export type BarisTataWaktuLaporan = z.infer<typeof BarisTataWaktu>;
 const teksOtomatis = <J extends "dasar" | "maksud" | "tempat" | "lama">(jenis: J) =>
   z.object({ id: idBagian, jenis: z.literal(jenis), judul: judulPendek, ganti: DokSchema.nullable() });
 
-const instansiBagian = z.array(z.object({ kunci: judulPendek, instansi: judulPendek })).max(30);
+const instansiBagian = z.array(z.object({ kunci: judulPendek, instansi: judulPendek })).max(MAKS_PELAKSANA);
 
 export const BagianSchema = z.discriminatedUnion("jenis", [
   z.object({ id: idBagian, jenis: z.literal("sampul"), judul: judulPendek.nullish(), tanggal: tanggalIso.nullish() }),

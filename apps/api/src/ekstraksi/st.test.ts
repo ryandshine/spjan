@@ -118,4 +118,22 @@ describe("ekstrakSt", () => {
     expect(hasil.nomor).toBe("ST.226/PPS/2026");
     expect(klien.panggilan[0]?.gambar).toHaveLength(2);
   });
+
+  it("ekstraksi ST dengan 32 pelaksana berhasil dalam satu panggilan", async () => {
+    const st32Json = JSON.stringify({
+      nomor: "ST.320/PPS/2026",
+      tanggal: "2026-12-03",
+      kegiatan: "Rapat koordinasi nasional",
+      pelaksana: Array.from({ length: 32 }, (_, i) => ({
+        nama: `Pelaksana ${i + 1}`,
+        nip: null,
+        jabatan: "Staf",
+        etape: [{ tujuan: "Bali", tanggalBerangkat: "2026-12-05", tanggalKembali: "2026-12-07" }],
+      })),
+    });
+    const klien = klienPalsu(() => st32Json);
+    const { hasil } = await ekstrakSt(klien, konf, { teks: "SURAT TUGAS 32 PELAKSANA...", gambar: [] });
+    expect(hasil.pelaksana).toHaveLength(32);
+    expect(klien.panggilan).toHaveLength(1);
+  });
 });

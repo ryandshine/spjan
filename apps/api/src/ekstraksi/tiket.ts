@@ -1,4 +1,4 @@
-import { gabungPerluDicek, HasilEkstraksiTiketSchema, type HasilEkstraksiTiket } from "@spjan/shared";
+import { gabungPerluDicek, HasilEkstraksiTiketSchema, MAKS_PELAKSANA, type HasilEkstraksiTiket } from "@spjan/shared";
 
 import { AiGalat, type KlienAi, type KonfigurasiAi } from "../ai/klien.js";
 import { PETUNJUK_PERLU_DICEK, skemaJson, uraikanJsonAi } from "../ai/skema.js";
@@ -204,7 +204,7 @@ export async function ekstrakTiket(
 
   // Semua halaman yang terbaca: tiket pulang bisa berada di halaman berikutnya.
   const gambar = pakaiGambar ? isi.gambar : undefined;
-  const daftarPelaksana = (konteks.namaPelaksana ?? []).filter((n) => n.trim()).slice(0, 60);
+  const daftarPelaksana = (konteks.namaPelaksana ?? []).filter((n) => n.trim()).slice(0, MAKS_PELAKSANA);
   const promptTiket =
     daftarPelaksana.length > 0 ? `${PROMPT_TIKET}\n\nDaftar pelaksana surat tugas:\n${daftarPelaksana.map((n) => `- ${n}`).join("\n")}` : PROMPT_TIKET;
   const promptDasar = pakaiGambar ? promptTiket : `${promptTiket}\n\nIsi Dokumen Tiket:\n${isi.teks}`;

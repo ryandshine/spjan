@@ -1,7 +1,14 @@
 # Status SPJAN
 
 Catatan hidup untuk melanjutkan pekerjaan tanpa mengulang berpikir. Diperbarui di akhir setiap pekerjaan bermakna.
-Terakhir diperbarui: 2026-12-03 (penyedia AI bawaan ke OpenRouter).
+Terakhir diperbarui: 2026-12-03 (naikkan batas pelaksana ST ke 100).
+
+## Batas jumlah pelaksana ST dinaikkan ke 100 (2026-12-03, belum di-commit)
+
+- **Masalah**: ekstraksi AI atas Surat Tugas berisi 32 pelaksana di produksi gagal dengan `HASIL_TIDAK_VALID` setelah menunggu ~65 detik (karena kode mencoba ulang sekali dengan hasil sama).
+- **Penyebab**: model membaca 32 pelaksana dengan benar, tetapi skema Zod membatasi `pelaksana` maksimal 30 item (`HasilEkstraksiStSchema` di `packages/shared/src/st-ekstraksi.ts` dan `SuratTugasPayloadSchema` di `packages/shared/src/schemas.ts`), serta `instansiBagian` di `packages/shared/src/laporan.ts` (`.max(30)`) dan potongan daftar nama pelaksana ke AI pembaca tiket di `apps/api/src/ekstraksi/tiket.ts` (`.slice(0, 60)`).
+- **Perbaikan**: mengekspor konstanta bersama `MAKS_PELAKSANA = 100` dari `@spjan/shared` (`packages/shared/src/schemas.ts`) dan memakainya pada `SuratTugasPayloadSchema`, `HasilEkstraksiStSchema`, `instansiBagian` pada bagian petugas laporan (`packages/shared/src/laporan.ts`), serta potongan daftar pelaksana pada `ekstrakTiket` (`apps/api/src/ekstraksi/tiket.ts`). Menambah tes unit untuk 32 pelaksana dan penolakan 101 pelaksana.
+- **Berkas diubah**: `packages/shared/src/schemas.ts`, `packages/shared/src/st-ekstraksi.ts`, `packages/shared/src/laporan.ts`, `apps/api/src/ekstraksi/tiket.ts`, `packages/shared/src/schemas.test.ts`, `packages/shared/src/st-ekstraksi.test.ts`, `apps/api/src/ekstraksi/st.test.ts`, `docs/STATUS.md`.
 
 ## Penyedia AI bawaan ke OpenRouter (2026-12-03, belum di-commit)
 

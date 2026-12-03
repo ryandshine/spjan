@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SBM_2026 } from "./data/sbm-2026.js";
 import { hitungSpj } from "./hitung.js";
 import {
+  MAKS_PELAKSANA,
   PegawaiPayloadSchema,
   StatusKonfigurasiMapSchema,
   SuratTugasPayloadSchema,
@@ -52,6 +53,15 @@ describe("SuratTugasPayloadSchema", () => {
   it("tanggal etape boleh kosong untuk draf", () => {
     const draf = { ...payload, pelaksana: [{ ...payload.pelaksana[0], etape: [{ provinsi: "", kota: "", kegiatan: "", berangkat: "", pulang: "" }] }] };
     expect(SuratTugasPayloadSchema.safeParse(draf).success).toBe(true);
+  });
+
+  it("menerima 32 pelaksana dan menolak lebih dari batas maksimum (101)", () => {
+    const contoh = payload.pelaksana[0]!;
+    const buatPelaksana = (n: number) => Array.from({ length: n }, (_, i) => ({ ...contoh, nama: `Pelaksana ${i + 1}` }));
+    expect(MAKS_PELAKSANA).toBe(100);
+    expect(SuratTugasPayloadSchema.safeParse({ ...payload, pelaksana: buatPelaksana(32) }).success).toBe(true);
+    expect(SuratTugasPayloadSchema.safeParse({ ...payload, pelaksana: buatPelaksana(MAKS_PELAKSANA) }).success).toBe(true);
+    expect(SuratTugasPayloadSchema.safeParse({ ...payload, pelaksana: buatPelaksana(MAKS_PELAKSANA + 1) }).success).toBe(false);
   });
 });
 

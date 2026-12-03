@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PegawaiDto } from "./schemas.js";
-import { SuratTugasPayloadSchema } from "./schemas.js";
+import { MAKS_PELAKSANA, SuratTugasPayloadSchema } from "./schemas.js";
 import { bersihkanGelarNama, cariProvinsiSbm, HasilEkstraksiStSchema, petakanStKeUsulan, type HasilEkstraksiSt } from "./st-ekstraksi.js";
 
 const DAFTAR_PROVINSI = ["BALI", "D.I. YOGYAKARTA", "D.K.I. JAKARTA", "JAWA BARAT", "JAWA TIMUR"];
@@ -194,6 +194,23 @@ describe("st-ekstraksi", () => {
     expect(pel.biaya).toHaveLength(0);
     const bogor = petakanStKeUsulan(raw, MASTER_PEGAWAI, ["BANTEN", "JAWA BARAT", "D.K.I. JAKARTA"], { kodeAkunDefault: "", kotaKedudukan: "Kota Bogor" });
     expect(bogor.payload.pelaksana[0]!.etape[0]?.dalamKota8Jam).toBe(true);
+  });
+
+  it("skema ekstraksi ST menerima 32 pelaksana dan menolak 101 pelaksana", () => {
+    const buat = (n: number): HasilEkstraksiSt => ({
+      nomor: "ST.320/PPS/2026",
+      tanggal: "2026-12-03",
+      kegiatan: "Rapat koordinasi nasional",
+      pelaksana: Array.from({ length: n }, (_, i) => ({
+        nama: `Pelaksana ${i + 1}`,
+        nip: null,
+        jabatan: "Staf",
+        etape: [{ tujuan: "Bali", tanggalBerangkat: "2026-12-05", tanggalKembali: "2026-12-07" }],
+      })),
+    });
+    expect(HasilEkstraksiStSchema.safeParse(buat(32)).success).toBe(true);
+    expect(HasilEkstraksiStSchema.safeParse(buat(MAKS_PELAKSANA)).success).toBe(true);
+    expect(HasilEkstraksiStSchema.safeParse(buat(MAKS_PELAKSANA + 1)).success).toBe(false);
   });
 });
 

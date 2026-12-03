@@ -50,6 +50,9 @@ export const BiayaPayloadSchema = z.object({
 /** Instansi bawaan seluruh pegawai Direktorat Pengendalian Perhutanan Sosial. */
 export const INSTANSI_BAWAAN = "Direktorat Pengendalian Perhutanan Sosial";
 
+/** Batas maksimum jumlah pelaksana dalam satu surat tugas. */
+export const MAKS_PELAKSANA = 100;
+
 export const PelaksanaPayloadSchema = z.object({
   pegawaiId: z.number().int().positive().nullish(),
   nama: teks(200).min(1),
@@ -89,7 +92,7 @@ export const SuratTugasPayloadSchema = z.object({
   tanggalSpj: tanggalWajib.nullish(),
   kodeAkun: teks(100),
   catatan: teks(2000),
-  pelaksana: z.array(PelaksanaPayloadSchema).max(30),
+  pelaksana: z.array(PelaksanaPayloadSchema).max(MAKS_PELAKSANA),
   tahunAnggaran: z.number().int().min(2000).max(2100).nullish(),
   sumberDana: SumberDanaSchema.nullish(),
   pjNama: teks(200).nullish(),
