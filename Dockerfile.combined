@@ -28,7 +28,9 @@ COPY --from=builder /app/apps/api/assets apps/api/assets
 # Migrasi berjalan otomatis saat boot (migrate.ts membaca ../migrations relatif ke dist/).
 COPY --from=builder /app/apps/api/migrations apps/api/migrations
 # poppler-utils: pdftotext/pdftoppm untuk membaca PDF pada ekstraksi dokumen.
-RUN apk add --no-cache poppler-utils && mkdir -p /data/berkas && chown node:node /data/berkas
+# Diulang hingga 5 kali: DNS server build kadang gagal sesaat (APKINDEX tak terunduh).
+RUN for i in 1 2 3 4 5; do apk add --no-cache poppler-utils && break; echo "apk gagal (percobaan $i), ulang..."; sleep 5; done \
+    && command -v pdftotext && mkdir -p /data/berkas && chown node:node /data/berkas
 ENV BERKAS_DIR=/data/berkas
 USER node
 EXPOSE 8000
