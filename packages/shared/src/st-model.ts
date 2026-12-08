@@ -70,6 +70,8 @@ export function pelaksanaKosong(): PelaksanaPayload {
     noSpd: null,
     tanggalSpd: null,
     nomorBukti: null,
+    namaBank: null,
+    noRekening: null,
     etape: [etapeKosong()],
     biaya: [],
   };
@@ -251,9 +253,30 @@ export function indeksBarisTransport(
 /** Pelaksana baru dari data pegawai; mempertahankan etape/biaya yang sudah ada. */
 export function pelaksanaDariPegawai(
   awal: PelaksanaPayload,
-  pegawai: { id: number; nama: string; nip: string; jabatan: string; instansi?: string; pangkatGolongan?: string; status: PelaksanaPayload["status"] },
+  pegawai: {
+    id: number;
+    nama: string;
+    nip: string;
+    jabatan: string;
+    instansi?: string;
+    pangkatGolongan?: string;
+    status: PelaksanaPayload["status"];
+    namaBank?: string | null;
+    noRekening?: string | null;
+  },
 ): PelaksanaPayload {
-  return { ...awal, pegawaiId: pegawai.id, nama: pegawai.nama, nip: pegawai.nip, jabatan: pegawai.jabatan, instansi: pegawai.instansi || INSTANSI_BAWAAN, pangkatGolongan: pegawai.pangkatGolongan ?? "", status: pegawai.status };
+  return {
+    ...awal,
+    pegawaiId: pegawai.id,
+    nama: pegawai.nama,
+    nip: pegawai.nip,
+    jabatan: pegawai.jabatan,
+    instansi: pegawai.instansi || INSTANSI_BAWAAN,
+    pangkatGolongan: pegawai.pangkatGolongan ?? "",
+    status: pegawai.status,
+    namaBank: pegawai.namaBank ?? awal.namaBank ?? null,
+    noRekening: pegawai.noRekening ?? awal.noRekening ?? null,
+  };
 }
 
 /** Menyalin isian surat tugas dari DTO server (membuang id, versi SBM, dan stempel waktu). */

@@ -67,6 +67,9 @@ export const PelaksanaPayloadSchema = z.object({
   tanggalSpd: tanggalWajib.nullish(),
   /** Nomor bukti kuitansi per pelaksana (dipakai terutama di format FOLU). */
   nomorBukti: teks(100).nullish(),
+  /** Nama bank dan nomor rekening penerima untuk Rekap Pembayaran FOLU. */
+  namaBank: teks(80).nullish(),
+  noRekening: teks(60).nullish(),
   /** Tempat kedudukan pelaksana bila berbeda dari Pengaturan; kosong = ikut Pengaturan. */
   kotaKedudukan: teks(100).nullish(),
   provinsiKedudukan: teks(100).nullish(),
@@ -147,6 +150,8 @@ export const PegawaiPayloadSchema = z.object({
   instansi: teks(200).optional(),
   pangkatGolongan: teks(100).optional(),
   status: StatusKodeSchema.nullable(),
+  namaBank: teks(80).nullish(),
+  noRekening: teks(60).nullish(),
 });
 export type PegawaiPayload = z.infer<typeof PegawaiPayloadSchema>;
 
@@ -331,6 +336,8 @@ export function toSpjInput(st: SuratTugasPayload, pengaturan: Pick<PengaturanPay
       noSpd: p.noSpd ?? null,
       tanggalSpd: p.tanggalSpd ?? null,
       nomorBukti: p.nomorBukti ?? null,
+      namaBank: p.namaBank ?? null,
+      noRekening: p.noRekening ?? null,
       kotaKedudukan: p.kotaKedudukan?.trim() || null,
       provinsiKedudukan: p.provinsiKedudukan?.trim() || null,
       etape: p.etape,

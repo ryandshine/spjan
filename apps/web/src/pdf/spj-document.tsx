@@ -4,6 +4,7 @@ import type { ModelLaporan } from '@spjan/shared'
 import { DprPage } from './dpr'
 import { DOKUMEN_FORMAT } from './format'
 import { KuitansiFoluPage } from './folu/kuitansi'
+import { RekapFoluPage } from './folu/rekap'
 import { RincianFoluPage } from './folu/rincian'
 import { SpdFoluPage } from './folu/spd'
 import { KuitansiPage } from './kuitansi'
@@ -13,7 +14,7 @@ import { RincianPage } from './rincian'
 import { SpdPage } from './spd'
 import { SptbPage } from './sptb'
 
-export type JenisDokumen = 'spd' | 'sptb' | 'rincian' | 'kuitansi' | 'dpr' | 'laporan' | 'semua'
+export type JenisDokumen = 'spd' | 'sptb' | 'rincian' | 'kuitansi' | 'dpr' | 'rekap' | 'laporan' | 'semua'
 
 /**
  * Satu berkas PDF. `indeks` membatasi SPD/Rincian/Kuitansi/DPR ke satu pelaksana (0-based);
@@ -32,6 +33,7 @@ export function SpjDocument({ d, jenis, indeks, laporan, gambarLaporan }: { d: D
   return (
     <Document title={`${jenis === 'laporan' ? 'Laporan' : 'SPJ'} ${d.st.nomor}`} author="SPJAN" language="id">
       {(jenis === 'sptb' || jenis === 'semua') && opsi.sptb ? <SptbPage d={d} /> : null}
+      {(jenis === 'rekap' || jenis === 'semua') && opsi.rekap ? <RekapFoluPage d={d} /> : null}
       {jenis === 'semua'
         ? terpilih.flatMap(({ p, i }) => [
             <Spd key={`spd${i}`} d={d} p={p} payload={d.st.pelaksana?.[i]} />,

@@ -168,6 +168,8 @@ export interface PelaksanaInput {
   /** YYYY-MM-DD */
   tanggalSpd?: string | null;
   nomorBukti?: string | null;
+  namaBank?: string | null;
+  noRekening?: string | null;
   /** Kedudukan pelaksana; kosong = pakai kedudukan di SpjInput. */
   kotaKedudukan?: string | null;
   provinsiKedudukan?: string | null;
@@ -228,6 +230,8 @@ export interface PelaksanaHasil {
   noSpd: string;
   tanggalSpd: string | null;
   nomorBukti: string;
+  namaBank: string;
+  noRekening: string;
   teksTanggalSpd: string;
   /** Kota kedudukan yang dipakai menghitung pelaksana ini (kedudukan sendiri atau dari Pengaturan). */
   kotaKedudukan: string;

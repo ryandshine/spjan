@@ -181,14 +181,32 @@ export function BlokIdentitasPelaksana({
             <InputTanggal id={id('tgl-spd')} label="Tanggal SPD" nilai={p.tanggalSpd} onUbah={(iso) => onUbah((x) => ({ ...x, tanggalSpd: iso }))} />
           </Field>
           {format === 'FOLU' ? (
-            <Field label="Nomor bukti" htmlFor={id('nomor-bukti')} mode="opsional" hint="Tercetak pada Kuitansi FOLU pelaksana ini.">
-              <Input
-                id={id('nomor-bukti')}
-                placeholder="Mis. 001/FOLU/2026"
-                value={p.nomorBukti ?? ''}
-                onChange={(e) => onUbah((x) => ({ ...x, nomorBukti: e.target.value || null }))}
-              />
-            </Field>
+            <>
+              <Field label="Nomor bukti" htmlFor={id('nomor-bukti')} mode="opsional" hint="Tercetak pada Kuitansi dan Rekap Pembayaran FOLU.">
+                <Input
+                  id={id('nomor-bukti')}
+                  placeholder="Mis. 001/FOLU/2026"
+                  value={p.nomorBukti ?? ''}
+                  onChange={(e) => onUbah((x) => ({ ...x, nomorBukti: e.target.value || null }))}
+                />
+              </Field>
+              <Field label="Nama bank" htmlFor={id('nama-bank')} mode="opsional" hint="Tercetak pada Rekap Pembayaran FOLU.">
+                <Input
+                  id={id('nama-bank')}
+                  placeholder="Mis. BRI / BNI / Mandiri"
+                  value={p.namaBank ?? ''}
+                  onChange={(e) => onUbah((x) => ({ ...x, namaBank: e.target.value || null }))}
+                />
+              </Field>
+              <Field label="No. rekening" htmlFor={id('no-rekening')} mode="opsional" hint="Tercetak pada Rekap Pembayaran FOLU.">
+                <Input
+                  id={id('no-rekening')}
+                  inputMode="numeric"
+                  value={p.noRekening ?? ''}
+                  onChange={(e) => onUbah((x) => ({ ...x, noRekening: e.target.value || null }))}
+                />
+              </Field>
+            </>
           ) : null}
         </div>
       </BlokForm>

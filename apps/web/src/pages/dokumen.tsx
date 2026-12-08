@@ -94,6 +94,9 @@ function buatNamaFileDokumen(d: DataDokumen, terpilih: Pilihan): string {
     case 'dpr':
       labelDok = namaPersonil ? `DPR_${namaPersonil}` : 'DPR'
       break
+    case 'rekap':
+      labelDok = 'Rekap_Pembayaran'
+      break
     case 'laporan':
       labelDok = 'Laporan_Perjalanan_Dinas'
       break
@@ -220,6 +223,7 @@ export default function DokumenPage() {
   const pilihan: Pilihan[] = useMemo(() => {
     const opsi = DOKUMEN_FORMAT[d?.format ?? 'APBN']
     const daftar: Pilihan[] = opsi.sptb ? [{ kunci: 'sptb', label: 'SPTB', jenis: 'sptb' }] : []
+    if (opsi.rekap) daftar.push({ kunci: 'rekap', label: 'Rekap Pembayaran', jenis: 'rekap' })
     d?.pelaksana.forEach((p, i) => {
       daftar.push({ kunci: `spd:${i}`, label: 'SPD', jenis: 'spd', indeks: i })
       daftar.push({ kunci: `rincian:${i}`, label: 'Rincian', jenis: 'rincian', indeks: i })

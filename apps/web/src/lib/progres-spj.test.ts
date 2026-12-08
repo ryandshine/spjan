@@ -53,6 +53,8 @@ describe('hitungProgresSpj', () => {
       noSpd: 'SPD/01',
       tanggalSpd: '2026-10-01',
       nomorBukti: '',
+      namaBank: '',
+      noRekening: '',
       teksTanggalSpd: '1 Oktober 2026',
       kotaKedudukan: 'Jakarta',
       rute: 'Jakarta - Bandung',

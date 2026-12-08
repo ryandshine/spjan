@@ -23,6 +23,8 @@ export function FormPegawai({ awal, onSelesai }: { awal: PegawaiDto | null; onSe
   const [instansi, setInstansi] = useState(awal?.instansi ?? INSTANSI_BAWAAN)
   const [pangkatGolongan, setPangkatGolongan] = useState(awal?.pangkatGolongan ?? '')
   const [status, setStatus] = useState<StatusKode | ''>(awal?.status ?? '')
+  const [namaBank, setNamaBank] = useState(awal?.namaBank ?? '')
+  const [noRekening, setNoRekening] = useState(awal?.noRekening ?? '')
   const [galat, setGalat] = useState<Galat>({})
   const [galatServer, setGalatServer] = useState<string | null>(null)
   const sibuk = buat.isPending || ubah.isPending
@@ -30,7 +32,16 @@ export function FormPegawai({ awal, onSelesai }: { awal: PegawaiDto | null; onSe
   async function simpan(e: FormEvent) {
     e.preventDefault()
     setGalatServer(null)
-    const data = { nama: nama.trim(), nip: nip.replace(/\s/g, ''), jabatan: jabatan.trim(), instansi: instansi.trim(), pangkatGolongan: pangkatGolongan.trim(), status: status || null }
+    const data = {
+      nama: nama.trim(),
+      nip: nip.replace(/\s/g, ''),
+      jabatan: jabatan.trim(),
+      instansi: instansi.trim(),
+      pangkatGolongan: pangkatGolongan.trim(),
+      status: status || null,
+      namaBank: namaBank.trim() || null,
+      noRekening: noRekening.trim() || null,
+    }
     const hasil = PegawaiPayloadSchema.safeParse(data)
     if (!hasil.success) {
       const g: Galat = {}
@@ -79,6 +90,14 @@ export function FormPegawai({ awal, onSelesai }: { awal: PegawaiDto | null; onSe
           ))}
         </Select>
       </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Nama bank (opsional)" htmlFor="namaBank" error={galat.namaBank}>
+          <Input id="namaBank" placeholder="Mis. BRI / BNI / Mandiri" value={namaBank} onChange={(e) => setNamaBank(e.target.value)} />
+        </Field>
+        <Field label="No. rekening (opsional)" htmlFor="noRekening" error={galat.noRekening}>
+          <Input id="noRekening" inputMode="numeric" value={noRekening} onChange={(e) => setNoRekening(e.target.value)} />
+        </Field>
+      </div>
       <DialogFooter>
         <Button variant="outline" onClick={() => onSelesai(null)}>
           Batal
