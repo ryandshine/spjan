@@ -231,7 +231,7 @@ export function sinkronkanSemuaUsulanOtomatis(
 
 type DataPejabat = Pick<SuratTugasPayload, 'pjNama' | 'pjNip' | 'pjJabatan'>
 
-function nipDenganAwalan(nip: string | null | undefined): string {
+export function nipDenganAwalan(nip: string | null | undefined): string {
   if (!nip) return ''
   return nip.toUpperCase().startsWith('NIP') ? nip : `NIP. ${nip}`
 }
@@ -240,9 +240,21 @@ export function pejabatDariPegawai(pegawai: PegawaiDto): DataPejabat {
   return { pjNama: pegawai.nama, pjNip: nipDenganAwalan(pegawai.nip), pjJabatan: pegawai.jabatan || null }
 }
 
+/** Pegawai yang cocok dengan nama atau NIP (dengan/tanpa awalan "NIP."). */
+export function cariPegawaiDariNamaNip(
+  daftar: PegawaiDto[],
+  nama: string | null | undefined,
+  nip: string | null | undefined,
+): PegawaiDto | undefined {
+  const n = nama?.trim()
+  const p = nip?.trim()
+  if (!n && !p) return undefined
+  return daftar.find((g) => (!!n && g.nama === n) || (!!p && (g.nip === p || nipDenganAwalan(g.nip) === p)))
+}
+
 /** Pegawai yang cocok dengan pejabat yang sedang terisi (berdasarkan nama atau NIP, dengan/tanpa awalan "NIP."). */
 export function cariPegawaiPejabat(daftar: PegawaiDto[], st: DataPejabat): PegawaiDto | undefined {
-  return daftar.find((g) => g.nama === st.pjNama || (!!st.pjNip && (g.nip === st.pjNip || `NIP. ${g.nip}` === st.pjNip)))
+  return cariPegawaiDariNamaNip(daftar, st.pjNama, st.pjNip)
 }
 
 export function adaDataPejabat(st: DataPejabat): boolean {
