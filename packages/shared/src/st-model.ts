@@ -269,6 +269,8 @@ export function payloadDariDto(dto: SuratTugasDto): SuratTugasPayload {
     pjNama: dto.pjNama ?? null,
     pjNip: dto.pjNip ?? null,
     pjJabatan: dto.pjJabatan ?? null,
+    format: dto.format ?? "APBN",
+    namaAkun: dto.namaAkun ?? null,
   };
 }
 

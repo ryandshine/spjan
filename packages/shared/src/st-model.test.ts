@@ -98,7 +98,9 @@ describe("payloadDariDto", () => {
     const payload = payloadDariDto(dto);
     expect(Object.keys(payload).sort()).toEqual([
       "catatan",
+      "format",
       "kodeAkun",
+      "namaAkun",
       "nomor",
       "pelaksana",
       "pjJabatan",
@@ -109,7 +111,35 @@ describe("payloadDariDto", () => {
       "tanggal",
       "tanggalSpj",
     ]);
+    expect(payload.format).toBe("APBN");
+    expect(payload.namaAkun).toBeNull();
     expect(payload.pelaksana).toHaveLength(1);
+  });
+
+  it("menjaga format FOLU dan namaAkun dari DTO", () => {
+    const dto = {
+      id: 4,
+      versiSbmId: 1,
+      createdAt: "2026-10-04T00:00:00.000Z",
+      updatedAt: "2026-10-04T00:00:00.000Z",
+      nomor: "ST.2",
+      tanggal: "2026-09-08",
+      tanggalSpj: null,
+      kodeAkun: "A.2.2.4",
+      catatan: "",
+      status: "draft" as const,
+      dikunciPada: null,
+      dibukaPada: null,
+      jumlahDibuka: 0,
+      dibuatOleh: null,
+      dibuatOlehNama: null,
+      format: "FOLU" as const,
+      namaAkun: "Pengawasan dan Pengendalian Perhutanan Sosial",
+      pelaksana: [],
+    };
+    const payload = payloadDariDto(dto);
+    expect(payload.format).toBe("FOLU");
+    expect(payload.namaAkun).toBe("Pengawasan dan Pengendalian Perhutanan Sosial");
   });
 });
 
