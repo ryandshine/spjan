@@ -41,7 +41,7 @@ export function KuitansiPage({ d, p }: { d: DataDokumen; p: PelaksanaHasil }) {
             {(
               [
                 ['Tahun Anggaran', String(pp.tahunAnggaran)],
-                ['Nomor Bukti', ''],
+                ['Nomor Bukti', p.nomorBukti],
                 ['Mata Anggaran', d.kodeAkun],
               ] as const
             ).map(([label, nilai]) => (

@@ -5,6 +5,7 @@ import {
   STATUS_KODE,
   STATUS_LABEL,
   pelaksanaDariPegawai,
+  type FormatSpj,
   type PegawaiDto,
   type PelaksanaHasil,
   type PelaksanaPayload,
@@ -29,6 +30,7 @@ import type { PetaGalat } from '@/lib/validasi'
 /** Identitas satu pelaksana: pilihan dari daftar pegawai, nama, NIP, status SBM, dan data SPD. */
 export function BlokIdentitasPelaksana({
   nomor,
+  format,
   p,
   hasil,
   pegawai,
@@ -39,6 +41,7 @@ export function BlokIdentitasPelaksana({
   onUbah,
 }: {
   nomor: number
+  format: FormatSpj
   p: PelaksanaPayload
   hasil: PelaksanaHasil | undefined
   pegawai: PegawaiDto[]
@@ -177,6 +180,16 @@ export function BlokIdentitasPelaksana({
           >
             <InputTanggal id={id('tgl-spd')} label="Tanggal SPD" nilai={p.tanggalSpd} onUbah={(iso) => onUbah((x) => ({ ...x, tanggalSpd: iso }))} />
           </Field>
+          {format === 'FOLU' ? (
+            <Field label="Nomor bukti" htmlFor={id('nomor-bukti')} mode="opsional" hint="Tercetak pada Kuitansi FOLU pelaksana ini.">
+              <Input
+                id={id('nomor-bukti')}
+                placeholder="Mis. 001/FOLU/2026"
+                value={p.nomorBukti ?? ''}
+                onChange={(e) => onUbah((x) => ({ ...x, nomorBukti: e.target.value || null }))}
+              />
+            </Field>
+          ) : null}
         </div>
       </BlokForm>
 

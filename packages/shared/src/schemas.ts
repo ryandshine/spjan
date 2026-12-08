@@ -65,6 +65,8 @@ export const PelaksanaPayloadSchema = z.object({
   status: StatusKodeSchema.nullable(),
   noSpd: teks(100).nullish(),
   tanggalSpd: tanggalWajib.nullish(),
+  /** Nomor bukti kuitansi per pelaksana (dipakai terutama di format FOLU). */
+  nomorBukti: teks(100).nullish(),
   /** Tempat kedudukan pelaksana bila berbeda dari Pengaturan; kosong = ikut Pengaturan. */
   kotaKedudukan: teks(100).nullish(),
   provinsiKedudukan: teks(100).nullish(),
@@ -328,6 +330,7 @@ export function toSpjInput(st: SuratTugasPayload, pengaturan: Pick<PengaturanPay
       status: p.status,
       noSpd: p.noSpd ?? null,
       tanggalSpd: p.tanggalSpd ?? null,
+      nomorBukti: p.nomorBukti ?? null,
       kotaKedudukan: p.kotaKedudukan?.trim() || null,
       provinsiKedudukan: p.provinsiKedudukan?.trim() || null,
       etape: p.etape,

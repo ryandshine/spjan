@@ -52,6 +52,7 @@ describe('hitungProgresSpj', () => {
       status: 'ESELON_IV_GOL_III_II_I',
       noSpd: 'SPD/01',
       tanggalSpd: '2026-10-01',
+      nomorBukti: '',
       teksTanggalSpd: '1 Oktober 2026',
       kotaKedudukan: 'Jakarta',
       rute: 'Jakarta - Bandung',

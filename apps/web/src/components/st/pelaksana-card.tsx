@@ -3,6 +3,7 @@ import { InfoIcon, PlusIcon, Trash2Icon } from 'lucide-react'
 import {
   etapeKosong,
   type BiayaPayload,
+  type FormatSpj,
   type PegawaiDto,
   type PelaksanaHasil,
   type PelaksanaPayload,
@@ -30,6 +31,7 @@ import { cakupanGalat, type PetaGalat } from '@/lib/validasi'
 
 export function PelaksanaCard({
   nomor,
+  format,
   bagian,
   onBagian,
   terkunci = false,
@@ -45,6 +47,7 @@ export function PelaksanaCard({
   onHapus,
 }: {
   nomor: number
+  format: FormatSpj
   /** Sub-tab yang sedang dibuka; dipegang pemanggil supaya "perlu dilengkapi" bisa membukanya. */
   bagian: BagianPelaksana
   onBagian: (bagian: BagianPelaksana) => void
@@ -145,6 +148,7 @@ export function PelaksanaCard({
             <div className="grid gap-5">
               <BlokIdentitasPelaksana
                 nomor={nomor}
+                format={format}
                 p={p}
                 hasil={hasil}
                 pegawai={pegawai}

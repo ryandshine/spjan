@@ -69,6 +69,7 @@ export function pelaksanaKosong(): PelaksanaPayload {
     status: null,
     noSpd: null,
     tanggalSpd: null,
+    nomorBukti: null,
     etape: [etapeKosong()],
     biaya: [],
   };

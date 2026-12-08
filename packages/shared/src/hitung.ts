@@ -682,6 +682,7 @@ function urutanBiayaTransport(jenis: JenisBiaya): number {
     status: p.status,
     noSpd: (p.noSpd ?? "").trim(),
     tanggalSpd: p.tanggalSpd ?? null,
+    nomorBukti: (p.nomorBukti ?? "").trim(),
     teksTanggalSpd: p.tanggalSpd ? tanggalIndonesia(p.tanggalSpd) : "",
     kotaKedudukan: input.kotaKedudukan,
     rute,

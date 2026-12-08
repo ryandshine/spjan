@@ -66,6 +66,7 @@ interface PelRow {
   instansi: string;
   pangkat_golongan: string;
   status_kode: StatusKode | null;
+  nomor_bukti: string | null;
 }
 interface EtapeRow {
   pelaksana_id: number;
@@ -182,6 +183,7 @@ export async function muatSuratTugas(db: Db, ids: number[]): Promise<SuratTugasD
         status: p.status_kode,
         noSpd: p.no_spd,
         tanggalSpd: p.tanggal_spd ? String(p.tanggal_spd).slice(0, 10) : null,
+        nomorBukti: p.nomor_bukti,
         kotaKedudukan: p.kota_kedudukan ?? undefined,
         provinsiKedudukan: p.provinsi_kedudukan ?? undefined,
         etape: (etapePerPel.get(p.id) ?? [])
@@ -234,9 +236,9 @@ export async function getSuratTugas(db: Db, id: number): Promise<SuratTugasDto |
 async function sisipkanPelaksana(client: PoolClient, stId: number, pelaksana: SuratTugasPayload["pelaksana"]): Promise<void> {
   for (const [i, p] of pelaksana.entries()) {
     const { rows } = await client.query<{ id: number }>(
-      `insert into pelaksana (st_id, urutan, pegawai_id, no_spd, tanggal_spd, nama, nip, jabatan, instansi, pangkat_golongan, status_kode, kota_kedudukan, provinsi_kedudukan)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) returning id`,
-      [stId, i, p.pegawaiId ?? null, p.noSpd ?? null, p.tanggalSpd ?? null, p.nama, p.nip, p.jabatan, p.instansi?.trim() || INSTANSI_BAWAAN, p.pangkatGolongan?.trim() ?? "", p.status, p.kotaKedudukan?.trim() || null, p.provinsiKedudukan?.trim() || null],
+      `insert into pelaksana (st_id, urutan, pegawai_id, no_spd, tanggal_spd, nama, nip, jabatan, instansi, pangkat_golongan, status_kode, kota_kedudukan, provinsi_kedudukan, nomor_bukti)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) returning id`,
+      [stId, i, p.pegawaiId ?? null, p.noSpd ?? null, p.tanggalSpd ?? null, p.nama, p.nip, p.jabatan, p.instansi?.trim() || INSTANSI_BAWAAN, p.pangkatGolongan?.trim() ?? "", p.status, p.kotaKedudukan?.trim() || null, p.provinsiKedudukan?.trim() || null, p.nomorBukti?.trim() || null],
     );
     const pelId = (rows[0] as { id: number }).id;
     for (const [j, e] of p.etape.entries()) {

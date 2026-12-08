@@ -38,7 +38,7 @@ export function KuitansiFoluPage({ d, p, payload }: { d: DataDokumen; p: Pelaksa
             {(
               [
                 ['TA', String(pp.tahunAnggaran)],
-                ['Nomor Bukti', ''],
+                ['Nomor Bukti', p.nomorBukti],
                 ['Kode Akun', d.kodeAkun],
                 ['Nama Akun', d.namaAkun],
               ] as const

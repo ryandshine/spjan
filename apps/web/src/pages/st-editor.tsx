@@ -650,6 +650,7 @@ function Editor({
           <TabPanel idAwal="st" kunci="pelaksana" aktif={tab === 'pelaksana'}>
             {sudahDibuka('pelaksana') ? (
               <TabPelaksanaSt
+                format={formatSpj(st)}
                 pelaksana={st.pelaksana}
                 kunci={daftarPelaksana.kunci}
                 hasil={hasil.pelaksana}

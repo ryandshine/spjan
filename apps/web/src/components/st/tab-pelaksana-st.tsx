@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import type { PegawaiDto, PelaksanaHasil, PelaksanaPayload, Sbm } from '@spjan/shared'
+import type { FormatSpj, PegawaiDto, PelaksanaHasil, PelaksanaPayload, Sbm } from '@spjan/shared'
 
 import { DaftarPelaksanaSt } from '@/components/st/daftar-pelaksana-st'
 import { PelaksanaCard } from '@/components/st/pelaksana-card'
@@ -11,6 +11,7 @@ import { cakupanGalat, type PetaGalat } from '@/lib/validasi'
  * pada layar sempit (tanpa sidebar) daftar itu tampil sebagai baris di atas kartu. `kunci` harus sejajar dengan `pelaksana`.
  */
 function TabPelaksanaStIsi({
+  format,
   pelaksana,
   kunci,
   hasil,
@@ -29,6 +30,7 @@ function TabPelaksanaStIsi({
   onHapus,
   onTambah,
 }: {
+  format: FormatSpj
   pelaksana: PelaksanaPayload[]
   kunci: string[]
   hasil: PelaksanaHasil[]
@@ -70,6 +72,7 @@ function TabPelaksanaStIsi({
         <PelaksanaCard
           key={kunci[i] ?? i}
           nomor={i + 1}
+          format={format}
           bagian={bagian}
           onBagian={onBagian}
           p={p}
