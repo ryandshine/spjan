@@ -195,7 +195,11 @@ export function SpdFoluPage({ d, p, payload }: { d: DataDokumen; p: PelaksanaHas
             </>
           }
         />
-        <Butir no="10" label={<Text>Keterangan Lain-lain</Text>} isi={<Text> </Text>} />
+        <Butir
+          no="10"
+          label={<Text>Keterangan Lain-lain</Text>}
+          isi={<Text>{d.st.nomor ? `Surat Tugas Nomor: ${d.st.nomor} tanggal ${d.teksTanggalSt}` : ' '}</Text>}
+        />
         <View style={s.butir} wrap={false}>
           <View style={{ width: 190, borderRight: GARIS }} />
           <View style={[s.isi, { paddingVertical: 6 }]}>

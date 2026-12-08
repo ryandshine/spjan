@@ -46,7 +46,7 @@ export function KuitansiFoluPage({ d, p, payload }: { d: DataDokumen; p: Pelaksa
               <View key={label} style={[s.baris, { paddingHorizontal: 4, paddingVertical: 1.5 }, i > 0 ? { borderTop: GARIS } : {}]}>
                 <Text style={{ width: 62 }}>{label}</Text>
                 <Text style={{ width: 10 }}>:</Text>
-                <Text style={{ flex: 1, fontStyle: label === 'TA' ? 'normal' : 'italic' }}>{nilai}</Text>
+                <Text style={{ flex: 1 }}>{nilai}</Text>
               </View>
             ))}
           </View>
@@ -60,10 +60,10 @@ export function KuitansiFoluPage({ d, p, payload }: { d: DataDokumen; p: Pelaksa
             <Text>{INSTANSI_BAWAAN}</Text>
           </Isian>
           <Isian label="Jumlah Uang">
-            <Text style={{ fontWeight: 700, fontStyle: 'italic' }}>Rp. {angka(p.total)}</Text>
+            <Text style={{ fontWeight: 700 }}>Rp. {angka(p.total)}</Text>
           </Isian>
           <Isian label="Terbilang">
-            <Text style={{ fontWeight: 700, fontStyle: 'italic' }}>{p.terbilang}</Text>
+            <Text style={{ fontWeight: 700 }}>{p.terbilang}</Text>
           </Isian>
           <Isian label="Untuk Pembayaran">
             <Text>{uraianPembayaranFolu(d, p, payload)}</Text>
